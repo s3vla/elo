@@ -38,3 +38,11 @@ export const images = {
   thumb3: require('../../assets/img/thumb3.jpg'),
   thumb4: require('../../assets/img/thumb4.jpg'),
 };
+
+// Fotos de perfil do Figma (por nome do membro)
+export const avatars = {
+  Carlos: require('../../assets/img/av_carlos.jpg'),
+  Mariana: require('../../assets/img/av_mariana.jpg'),
+  Giandro: require('../../assets/img/av_giandro.jpg'),
+  Rafa: require('../../assets/img/av_giandro.jpg'),
+};

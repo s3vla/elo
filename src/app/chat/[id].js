@@ -269,7 +269,7 @@ const styles = StyleSheet.create({
   bubbleImage: { padding: 0, overflow: 'hidden', backgroundColor: colors.surfaceAlt },
   bubbleFailed: { backgroundColor: '#8A2E2E' },
   author: { color: colors.warning, fontWeight: '700', fontSize: 13, marginBottom: 4 },
-  photo: { width: 220, height: 92 },
+  photo: { width: 228, height: 120 },
   msgText: { color: colors.text, fontSize: 15, lineHeight: 21 },
   meta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6, marginTop: 4 },
   metaOnImage: { position: 'absolute', right: 8, bottom: 6 },

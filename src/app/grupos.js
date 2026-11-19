@@ -100,8 +100,6 @@ export default function GroupsScreen() {
   const header = (
     <View>
       <View style={[styles.hero, { paddingTop: insets.top + 8 }]}>
-        <Image source={images.bgGroups} style={[StyleSheet.absoluteFill, styles.heroImg]} resizeMode="cover" />
-        <LinearGradient colors={['rgba(14,19,22,0.1)', colors.bg]} style={StyleSheet.absoluteFill} />
         <Pressable
           style={styles.menu}
           onPress={() => router.push('/configuracoes')}
@@ -196,6 +194,13 @@ export default function GroupsScreen() {
 
   return (
     <View style={styles.root}>
+      {/* Foto de fundo fixa (como no Figma), escurecendo para baixo */}
+      <Image source={images.bgGroups} style={styles.bgImg} resizeMode="cover" />
+      <LinearGradient
+        colors={['rgba(14,19,22,0.05)', 'rgba(14,19,22,0.65)', colors.bg]}
+        locations={[0, 0.45, 0.8]}
+        style={StyleSheet.absoluteFill}
+      />
       <FlatList
         data={status === 'ready' ? visible : []}
         keyExtractor={(g) => String(g.id)}
@@ -219,8 +224,8 @@ export default function GroupsScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  hero: { height: 250, justifyContent: 'flex-end', paddingHorizontal: 24, paddingBottom: 20, overflow: 'hidden' },
-  heroImg: { width: '100%', height: '100%' },
+  bgImg: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
+  hero: { height: 300, justifyContent: 'flex-end', paddingHorizontal: 24, paddingBottom: 20 },
   menu: { position: 'absolute', right: 24, top: 56 },
   title: { color: colors.text, fontSize: 34, fontWeight: '800' },
   pad: { paddingHorizontal: 24 },
@@ -243,7 +248,7 @@ const styles = StyleSheet.create({
   newGroup: { color: colors.primary, fontSize: 14, fontWeight: '700' },
   row: {
     flexDirection: 'row', alignItems: 'center', marginHorizontal: 24, marginBottom: 10,
-    padding: 10, borderRadius: radius.md, backgroundColor: colors.surface,
+    padding: 10, borderRadius: radius.md, backgroundColor: 'rgba(26,33,38,0.88)',
     borderWidth: 1, borderColor: colors.border,
   },
   thumb: { width: 56, height: 56, borderRadius: 10, marginRight: 12 },

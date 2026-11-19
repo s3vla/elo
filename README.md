@@ -12,11 +12,16 @@ na mesma rede Wi-Fi do computador.
 
 ```bash
 npm install
-npm run dev        # sobe a API (porta 3000) e o Expo ao mesmo tempo
+npm run api        # terminal 1: API na porta 3000
+npx expo start     # terminal 2: mostra o QR code
 ```
 
-Escaneie o QR code com o Expo Go. O app descobre sozinho o IP do computador
-para acessar a API (`src/api/client.js`).
+Escaneie o QR code (iPhone: app Câmera; Android: Expo Go). Se o QR code não
+aparecer, no Expo Go use "Enter URL manually" com `exp://<IP-do-computador>:8081`.
+O app descobre sozinho o IP do computador para acessar a API (`src/api/client.js`).
+
+> O Expo Go precisa estar sem login ou logado na mesma conta do `npx expo login`.
+> `npm run dev` roda os dois juntos, mas não mostra o QR code.
 
 Outros comandos:
 
