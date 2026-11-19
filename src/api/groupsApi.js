@@ -1,0 +1,47 @@
+// Endpoints de grupos e membros.
+import { http, ApiError } from './client';
+
+export const groupsApi = {
+  // GET
+  list: () => http.get('/groups?_sort=lastActivity&_order=desc'),
+  getById: (id) => http.get(`/groups/${id}`),
+  members: (groupId) => http.get(`/members?groupId=${groupId}`),
+
+  // POST
+  create: (data) =>
+    http.post('/groups', {
+      ...data,
+      members: 1,
+      image: `thumb${1 + Math.floor(Math.random() * 4)}`,
+      lastActivity: new Date().toISOString(),
+      inviteCode: makeInviteCode(data.name),
+    }),
+
+  // GET + PATCH: procura o convite e incrementa os membros do grupo
+  async joinByInvite(code) {
+    const found = await http.get(`/groups?inviteCode=${encodeURIComponent(code)}`);
+    if (!found.length) throw new ApiError('Convite não encontrado.', { status: 404 });
+    const group = found[0];
+    if (group.members >= group.maxMembers) throw new ApiError('Este grupo está lotado.', { status: 409 });
+    return http.patch(`/groups/${group.id}`, {
+      members: group.members + 1,
+      lastActivity: new Date().toISOString(),
+    });
+  },
+
+  // PATCH
+  touch: (id) => http.patch(`/groups/${id}`, { lastActivity: new Date().toISOString() }),
+  updateMember: (memberId, data) => http.patch(`/members/${memberId}`, data),
+
+  // DELETE
+  remove: (id) => http.delete(`/groups/${id}`),
+};
+
+function makeInviteCode(name) {
+  const slug = name
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+    .slice(0, 20);
+  const suffix = Math.random().toString(36).slice(2, 7).padEnd(5, '0');
+  return `${slug}-${suffix}`;
+}

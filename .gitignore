@@ -39,3 +39,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# banco gerado pelo json-server (recriar com npm run reset-db)
+server/db.json

@@ -1,18 +1,34 @@
 {
   "name": "elo-app",
   "version": "1.0.0",
-  "main": "index.js",
+  "main": "expo-router/entry",
   "dependencies": {
+    "@expo/vector-icons": "^15.0.2",
     "expo": "~58.0.26",
+    "expo-clipboard": "~58.0.4",
+    "expo-constants": "~58.0.16",
+    "expo-linear-gradient": "~58.0.4",
+    "expo-linking": "~58.0.17",
+    "expo-router": "~58.0.32",
     "expo-status-bar": "~58.0.5",
     "react": "19.3.0",
-    "react-native": "0.88.1"
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.30.1",
+    "react-native-web": "^0.21.4"
   },
   "scripts": {
     "start": "expo start",
+    "api": "node server/reset-db.js --if-missing && json-server --watch server/db.json --host 0.0.0.0 --port 3000 --delay 700",
+    "dev": "concurrently -n api,app -c yellow,cyan \"npm run api\" \"expo start\"",
     "android": "expo start --android",
-    "ios": "expo start --ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "reset-db": "node server/reset-db.js"
   },
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "concurrently": "^10.0.7",
+    "json-server": "^0.17.4"
+  }
 }
