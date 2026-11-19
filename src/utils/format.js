@@ -12,6 +12,16 @@ export function timeAgo(iso) {
   return `${d} dia${d > 1 ? 's' : ''} atrás`;
 }
 
+// Versão compacta: "agora", "2 min", "3 h", "2 d"
+export function timeShort(iso) {
+  const m = Math.floor(Math.max(0, Date.now() - new Date(iso).getTime()) / 60000);
+  if (m < 1) return 'agora';
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h} h`;
+  return `${Math.floor(h / 24)} d`;
+}
+
 export function hourMinute(iso) {
   const d = new Date(iso);
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;

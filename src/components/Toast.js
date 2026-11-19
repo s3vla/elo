@@ -1,16 +1,17 @@
 import { createContext, useCallback, useContext, useRef, useState } from 'react';
-import { Animated, StyleSheet, Text } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { colors, radius } from '../theme';
+import { colors, fonts, radius } from '../theme';
+import { haptic } from '../utils/field';
 
-// Aviso flutuante de sucesso/erro após operações na API.
+// Aviso de resultado das operações, no formato de uma "transmissão" de rádio:
+// TX OK (sucesso) · TX FALHOU (erro) · INFO.
 const ToastContext = createContext({ show: () => {} });
 
-const ICONS = {
-  success: ['checkmark-circle', colors.success],
-  error: ['close-circle', colors.danger],
-  info: ['information-circle', colors.textMuted],
+const KIND = {
+  success: { tag: 'TX OK', color: colors.signal },
+  error: { tag: 'TX FALHOU', color: colors.danger },
+  info: { tag: 'INFO', color: colors.textMuted },
 };
 
 export function ToastProvider({ children }) {
@@ -20,18 +21,20 @@ export function ToastProvider({ children }) {
   const timer = useRef(null);
 
   const show = useCallback(
-    (message, type = 'success') => {
+    (message, kind = 'success') => {
       clearTimeout(timer.current);
-      setToast({ message, type });
-      Animated.timing(anim, { toValue: 1, duration: 200, useNativeDriver: true }).start();
+      if (kind === 'success') haptic.success();
+      if (kind === 'error') haptic.error();
+      setToast({ message, kind });
+      Animated.spring(anim, { toValue: 1, useNativeDriver: true, friction: 8 }).start();
       timer.current = setTimeout(() => {
-        Animated.timing(anim, { toValue: 0, duration: 200, useNativeDriver: true }).start(() => setToast(null));
-      }, 2800);
+        Animated.timing(anim, { toValue: 0, duration: 180, useNativeDriver: true }).start(() => setToast(null));
+      }, 3000);
     },
     [anim],
   );
 
-  const [icon, color] = ICONS[toast?.type ?? 'info'];
+  const k = KIND[toast?.kind ?? 'info'];
 
   return (
     <ToastContext.Provider value={{ show }}>
@@ -42,12 +45,15 @@ export function ToastProvider({ children }) {
           accessibilityLiveRegion="polite"
           style={[
             styles.toast,
-            { top: insets.top + 10, borderColor: color },
-            { opacity: anim, transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [-20, 0] }) }] },
+            { top: insets.top + 8 },
+            { opacity: anim, transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [-24, 0] }) }] },
           ]}
         >
-          <Ionicons name={icon} size={20} color={color} />
-          <Text style={styles.text}>{toast.message}</Text>
+          <View style={[styles.bar, { backgroundColor: k.color }]} />
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.tag, { color: k.color }]}>{k.tag}</Text>
+            <Text style={styles.text}>{toast.message}</Text>
+          </View>
         </Animated.View>
       ) : null}
     </ToastContext.Provider>
@@ -59,19 +65,24 @@ export const useToast = () => useContext(ToastContext);
 const styles = StyleSheet.create({
   toast: {
     position: 'absolute',
-    left: 16,
-    right: 16,
+    left: 14,
+    right: 14,
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    padding: 14,
+    gap: 12,
+    paddingVertical: 12,
+    paddingRight: 16,
     borderRadius: radius.md,
     borderWidth: 1,
-    backgroundColor: '#11181C',
-    elevation: 8,
+    borderColor: colors.lineStrong,
+    backgroundColor: '#0F1417',
+    overflow: 'hidden',
+    elevation: 10,
     shadowColor: '#000',
-    shadowOpacity: 0.4,
-    shadowRadius: 12,
+    shadowOpacity: 0.5,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
   },
-  text: { color: colors.text, fontSize: 14, flex: 1 },
+  bar: { width: 3, borderRadius: 2, marginLeft: 10 },
+  tag: { fontFamily: fonts.monoMedium, fontSize: 10, letterSpacing: 1.6, marginBottom: 2 },
+  text: { color: colors.text, fontFamily: fonts.body, fontSize: 14, lineHeight: 19 },
 });

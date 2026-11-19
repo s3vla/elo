@@ -1,12 +1,37 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, radius } from '../theme';
+import SignalMeter from './SignalMeter';
+import { colors, fonts, radius, type } from '../theme';
+import { RADIO_FREQ, signalInfo } from '../utils/field';
 
-// Cartão que mostra o rádio conectado (ou o aviso para conectar).
+// Ponto verde pulsando = rádio vivo
+export function LiveDot({ color = colors.signal, size = 8 }) {
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.timing(a, { toValue: 1, duration: 1800, useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [a]);
+  return (
+    <View style={{ width: size * 2.4, height: size * 2.4, alignItems: 'center', justifyContent: 'center' }}>
+      <Animated.View
+        style={{
+          position: 'absolute', width: size * 2.4, height: size * 2.4, borderRadius: size * 1.2, backgroundColor: color,
+          opacity: a.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0] }),
+          transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }],
+        }}
+      />
+      <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color }} />
+    </View>
+  );
+}
+
+// Leitura do rádio conectado, como o visor de um instrumento.
 export default function RadioCard({ radio, loading, onPress, variant = 'compact' }) {
   if (loading) {
     return (
-      <View style={[styles.card, styles.center]}>
+      <View style={[styles.card, { justifyContent: 'center' }]}>
         <ActivityIndicator color={colors.primary} />
       </View>
     );
@@ -15,37 +40,60 @@ export default function RadioCard({ radio, loading, onPress, variant = 'compact'
   if (!radio) {
     return (
       <Pressable style={[styles.card, styles.warn]} onPress={onPress} accessibilityRole="button">
-        <View style={styles.warnIcon}>
-          <MaterialCommunityIcons name="access-point-off" size={20} color={colors.primary} />
+        <MaterialCommunityIcons name="access-point-off" size={22} color={colors.primary} />
+        <View style={{ flex: 1, marginLeft: 12 }}>
+          <Text style={styles.title}>Nenhum rádio pareado</Text>
+          <Text style={[type.data, { color: colors.primary, marginTop: 3 }]}>TOQUE PARA CONECTAR →</Text>
         </View>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.title}>Conecte seu rádio para continuar</Text>
-          <Text style={styles.link}>Abrir conexão do rádio</Text>
+      </Pressable>
+    );
+  }
+
+  const sig = signalInfo(radio.signal);
+
+  if (variant === 'hero') {
+    return (
+      <Pressable style={({ pressed }) => [styles.card, styles.hero, pressed && { opacity: 0.85 }]} onPress={onPress}>
+        <View style={styles.heroTop}>
+          <View style={styles.row}>
+            <LiveDot />
+            <Text style={[type.label, { color: colors.signal }]}>Rádio online</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+        </View>
+        <View style={styles.heroBottom}>
+          <Text style={styles.radioName}>{radio.name}</Text>
+          <View style={styles.readouts}>
+            <Readout label="RSSI" value={`${sig.dbm} dBm`} />
+            <Readout label="FREQ" value={RADIO_FREQ} />
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text style={styles.readLabel}>SINAL</Text>
+              <SignalMeter level={sig.level} height={16} />
+            </View>
+          </View>
         </View>
       </Pressable>
     );
   }
 
   return (
-    <Pressable style={styles.card} onPress={onPress} accessibilityRole="button">
-      {variant === 'hero' ? (
-        <View style={styles.heroIcon}>
-          <MaterialCommunityIcons name="access-point" size={24} color={colors.success} />
-        </View>
-      ) : (
-        <View style={styles.dot} />
-      )}
-      <View style={{ flex: 1 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text style={styles.title}>{variant === 'hero' ? 'Rádio conectado' : radio.name}</Text>
-          {variant === 'hero' ? <View style={[styles.dot, { marginRight: 0, width: 8, height: 8 }]} /> : null}
-        </View>
-        <Text style={styles.sub}>
-          {variant === 'hero' ? `${radio.name} · Sinal ${radio.signal}` : 'Bluetooth conectado'}
-        </Text>
+    <Pressable style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]} onPress={onPress}>
+      <LiveDot />
+      <View style={{ flex: 1, marginLeft: 8 }}>
+        <Text style={styles.title}>{radio.name}</Text>
+        <Text style={[type.data, { marginTop: 2 }]}>BLUETOOTH · {sig.dbm} dBm</Text>
       </View>
-      <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+      <SignalMeter level={sig.level} height={16} />
     </Pressable>
+  );
+}
+
+function Readout({ label, value }) {
+  return (
+    <View>
+      <Text style={styles.readLabel}>{label}</Text>
+      <Text style={styles.readValue}>{value}</Text>
+    </View>
   );
 }
 
@@ -53,26 +101,22 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 66,
+    minHeight: 64,
     padding: 14,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: 'rgba(26,33,38,0.92)',
+    borderColor: colors.line,
+    backgroundColor: colors.surfaceGlass,
     marginBottom: 20,
   },
-  center: { justifyContent: 'center' },
-  warn: { borderColor: '#5A3A28', backgroundColor: '#1E1A17' },
-  warnIcon: {
-    width: 36, height: 36, borderRadius: 18, marginRight: 12,
-    alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,90,31,0.15)',
-  },
-  heroIcon: {
-    width: 46, height: 46, borderRadius: 23, marginRight: 14,
-    alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(52,199,89,0.15)',
-  },
-  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.success, marginRight: 14 },
-  title: { color: colors.text, fontSize: 16, fontWeight: '700' },
-  sub: { color: colors.textMuted, fontSize: 13, marginTop: 3 },
-  link: { color: colors.primary, fontSize: 12, marginTop: 3 },
+  warn: { borderColor: 'rgba(255,90,31,0.45)', backgroundColor: 'rgba(255,90,31,0.07)', borderStyle: 'dashed' },
+  hero: { flexDirection: 'column', alignItems: 'stretch', padding: 16, gap: 14 },
+  heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  heroBottom: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: -6 },
+  radioName: { fontFamily: fonts.display, fontSize: 34, lineHeight: 34, color: colors.text, letterSpacing: 0.5 },
+  readouts: { flexDirection: 'row', gap: 16, alignItems: 'flex-end' },
+  readLabel: { fontFamily: fonts.mono, fontSize: 9, letterSpacing: 1.4, color: colors.textFaint, marginBottom: 3 },
+  readValue: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.text },
+  title: { fontFamily: fonts.bodySemi, color: colors.text, fontSize: 15 },
 });

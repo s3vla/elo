@@ -1,22 +1,37 @@
-import { forwardRef } from 'react';
+import { forwardRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { colors, radius } from '../theme';
+import { colors, fonts, radius, type } from '../theme';
 
-// Campo com rótulo, indicação de obrigatório, contador e mensagem de erro.
+// Campo com rótulo monoespaçado numerado ("01 · NOME"), foco em laranja,
+// contador de caracteres e mensagem de erro.
 const TextField = forwardRef(function TextField(
-  { label, required = false, error, hint, right, maxLength, value, style, multiline, ...inputProps },
+  { label, index, required = false, error, hint, right, left, maxLength, value, style, multiline, onFocus, onBlur, ...inputProps },
   ref,
 ) {
+  const [focused, setFocused] = useState(false);
+  const count = maxLength ? `${(value ?? '').length}/${maxLength}` : null;
+
   return (
     <View style={[styles.wrap, style]}>
       {label ? (
-        <Text style={styles.label}>
-          {label}
-          {required ? <Text style={styles.required}> *</Text> : null}
-        </Text>
+        <View style={styles.labelRow}>
+          <Text style={[type.label, error && { color: colors.danger }]}>
+            {index ? <Text style={styles.index}>{index} · </Text> : null}
+            {label}
+            {required ? <Text style={{ color: colors.primary }}> *</Text> : null}
+          </Text>
+          {count && !error ? <Text style={type.label}>{count}</Text> : null}
+        </View>
       ) : null}
-      <View style={[styles.box, multiline && styles.boxMulti, error && styles.boxError]}>
+      <View
+        style={[
+          styles.box,
+          multiline && styles.boxMulti,
+          focused && styles.boxFocus,
+          error && styles.boxError,
+        ]}
+      >
+        {left}
         <TextInput
           ref={ref}
           value={value}
@@ -26,21 +41,16 @@ const TextField = forwardRef(function TextField(
           selectionColor={colors.primary}
           style={[styles.input, multiline && styles.inputMulti]}
           accessibilityLabel={label}
+          onFocus={(e) => { setFocused(true); onFocus?.(e); }}
+          onBlur={(e) => { setFocused(false); onBlur?.(e); }}
           {...inputProps}
         />
         {right}
       </View>
       {error ? (
-        <View style={styles.errorRow}>
-          <Ionicons name="alert-circle-outline" size={14} color={colors.danger} />
-          <Text style={styles.error}>{error}</Text>
-        </View>
-      ) : hint || maxLength ? (
-        <Text style={styles.hint}>
-          {hint}
-          {hint && maxLength ? '  ·  ' : ''}
-          {maxLength ? `${(value ?? '').length}/${maxLength}` : ''}
-        </Text>
+        <Text style={styles.error}>↳ {error}</Text>
+      ) : hint ? (
+        <Text style={styles.hint}>{hint}</Text>
       ) : null}
     </View>
   );
@@ -49,24 +59,24 @@ const TextField = forwardRef(function TextField(
 export default TextField;
 
 const styles = StyleSheet.create({
-  wrap: { marginBottom: 14 },
-  label: { color: colors.textMuted, fontSize: 13, marginBottom: 8 },
-  required: { color: colors.primary },
+  wrap: { marginBottom: 18 },
+  labelRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
+  index: { color: colors.textFaint },
   box: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 54,
+    minHeight: 52,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.line,
     backgroundColor: colors.surface,
-    paddingLeft: 16,
+    paddingLeft: 14,
   },
-  boxMulti: { alignItems: 'flex-start', minHeight: 96 },
-  boxError: { borderColor: colors.danger },
-  input: { flex: 1, color: colors.text, fontSize: 16, paddingVertical: 14, paddingRight: 16 },
-  inputMulti: { minHeight: 90, textAlignVertical: 'top' },
-  errorRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
-  error: { color: colors.danger, fontSize: 13 },
-  hint: { color: colors.textFaint, fontSize: 12, marginTop: 6, textAlign: 'right' },
+  boxMulti: { alignItems: 'flex-start', minHeight: 92 },
+  boxFocus: { borderColor: colors.primary, backgroundColor: '#171E22' },
+  boxError: { borderColor: colors.danger, backgroundColor: colors.dangerSoft },
+  input: { flex: 1, minWidth: 0, color: colors.text, fontFamily: fonts.body, fontSize: 16, paddingVertical: 13, paddingRight: 14 },
+  inputMulti: { minHeight: 86, textAlignVertical: 'top' },
+  error: { color: colors.danger, fontFamily: fonts.mono, fontSize: 12, marginTop: 7 },
+  hint: { color: colors.textFaint, fontFamily: fonts.mono, fontSize: 11, marginTop: 7 },
 });

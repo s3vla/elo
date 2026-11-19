@@ -1,24 +1,31 @@
 // Tela 4 — Chat do grupo
-// GET /groups/:id e /messages, POST /messages, DELETE /groups/:id (menu ⋮).
-// Mensagem que falha fica marcada em vermelho e pode ser reenviada com um toque.
+// GET /groups/:id e /messages, POST /messages, DELETE /groups/:id (menu).
+// Mensagem que falha fica marcada e pode ser reenviada com um toque.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Platform, Pressable,
+  ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Linking, Platform, Pressable,
   StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
+import Svg, { Path } from 'react-native-svg';
 import { groupsApi } from '../../api/groupsApi';
 import { messagesApi } from '../../api/messagesApi';
 import { deviceApi } from '../../api/deviceApi';
 import Avatar from '../../components/Avatar';
+import Topo from '../../components/Topo';
+import { LiveDot } from '../../components/RadioCard';
 import { ErrorView, LoadingView } from '../../components/StateView';
 import { useToast } from '../../components/Toast';
+import { TOPO_PATH } from '../../assets/topo';
 import { byteLength, MAX_MESSAGE_BYTES, validateMessage } from '../../validation/messageValidator';
 import { hourMinute } from '../../utils/format';
+import { haptic, parseCoordinates, RADIO_FREQ, signalInfo, toDMS } from '../../utils/field';
 import { confirm } from '../../utils/confirm';
-import { colors, images, radius } from '../../theme';
+import { colors, fonts, images, radius, type } from '../../theme';
+
+const SEGMENTS = 20; // medidor de pacote: 20 segmentos de 10 bytes
 
 export default function ChatScreen() {
   const { id } = useLocalSearchParams();
@@ -79,9 +86,10 @@ export default function ChatScreen() {
       return;
     }
     if (!radio) {
-      toast.show('Conecte um rádio para enviar mensagens.', 'error');
+      toast.show('Conecte um rádio para transmitir.', 'error');
       return;
     }
+    haptic.tap();
     const body = text.trim();
     const localId = `local-${Date.now()}`;
     setMessages((prev) => [
@@ -96,14 +104,14 @@ export default function ChatScreen() {
     setMenuOpen(false);
     const ok = await confirm({
       title: 'Excluir grupo',
-      message: `Excluir "${group.name}" para todos os membros?`,
+      message: `"${group.name}" e todas as mensagens serão apagados para todos os membros.`,
       confirmText: 'Excluir',
       destructive: true,
     });
     if (!ok) return;
     try {
       await groupsApi.remove(group.id);
-      toast.show('Grupo excluído.');
+      toast.show(`"${group.name}" foi excluído.`);
       router.back();
     } catch (e) {
       toast.show(e.message, 'error');
@@ -116,99 +124,141 @@ export default function ChatScreen() {
     return (
       <View style={[styles.root, { paddingTop: insets.top + 16 }]}>
         <Pressable onPress={back} style={{ paddingHorizontal: 20 }} accessibilityLabel="Voltar">
-          <Ionicons name="arrow-back" size={28} color={colors.text} />
+          <Ionicons name="arrow-back" size={26} color={colors.text} />
         </Pressable>
-        {status === 'loading' ? <LoadingView text="Carregando conversa..." /> : <ErrorView error={error} onRetry={load} />}
+        {status === 'loading' ? <LoadingView text="Sintonizando o canal" /> : <ErrorView error={error} onRetry={load} />}
       </View>
     );
   }
 
-  const renderItem = ({ item }) => {
+  const sig = signalInfo(radio?.signal);
+
+  const renderItem = ({ item, index }) => {
     const failed = item.state === 'failed';
+    const prev = messages[index - 1];
+    const grouped = prev && prev.author === item.author && prev.mine === item.mine;
+    const coords = parseCoordinates(item.text);
     return (
-      <Pressable
-        disabled={!failed}
-        onPress={() => deliver(item.id, item.text)}
-        style={[styles.msgRow, item.mine && { justifyContent: 'flex-end' }]}
-      >
-        {!item.mine ? <Avatar name={item.author} size={38} /> : null}
-        <View
-          style={[
-            styles.bubble,
-            item.mine ? styles.bubbleMine : styles.bubbleOther,
-            item.image && styles.bubbleImage,
-            failed && styles.bubbleFailed,
-          ]}
+      <View>
+        {index === 0 ? <DayDivider label="Hoje" /> : null}
+        <Pressable
+          disabled={!failed}
+          onPress={() => { haptic.tap(); deliver(item.id, item.text); }}
+          style={[styles.msgRow, item.mine && { justifyContent: 'flex-end' }, grouped && { marginTop: -6 }]}
         >
-          {!item.mine ? <Text style={styles.author}>{item.author}</Text> : null}
-          {item.image ? <Image source={images[item.image]} style={styles.photo} /> : null}
-          {item.text ? <Text style={styles.msgText}>{item.text}</Text> : null}
-          <View style={[styles.meta, item.image && styles.metaOnImage]}>
-            {failed ? <Text style={styles.failedText}>Falhou · toque para reenviar</Text> : null}
-            <Text style={styles.time}>{hourMinute(item.createdAt)}</Text>
-            {item.mine ? (
-              item.state === 'sending' ? (
-                <ActivityIndicator size={10} color="#fff" />
-              ) : failed ? (
-                <Ionicons name="alert-circle" size={14} color="#fff" />
-              ) : (
-                <Ionicons name="checkmark-done" size={14} color="rgba(255,255,255,0.85)" />
-              )
-            ) : null}
+          {!item.mine ? (
+            <View style={{ width: 34 }}>{!grouped ? <Avatar name={item.author} size={34} /> : null}</View>
+          ) : null}
+          <View style={{ maxWidth: '78%' }}>
+            {!item.mine && !grouped ? <Text style={styles.author}>{item.author}</Text> : null}
+            {coords ? (
+              <CoordCard coords={coords} text={item.text} mine={item.mine} />
+            ) : (
+              <View
+                style={[
+                  styles.bubble,
+                  item.mine ? styles.bubbleMine : styles.bubbleOther,
+                  item.image && styles.bubbleImage,
+                  failed && styles.bubbleFailed,
+                ]}
+              >
+                {item.image ? <Image source={images[item.image]} style={styles.photo} /> : null}
+                {item.text ? <Text style={styles.msgText}>{item.text}</Text> : null}
+              </View>
+            )}
+            <View style={[styles.meta, item.mine && { justifyContent: 'flex-end' }]}>
+              <Text style={[styles.time, failed && { color: colors.danger }]}>
+                {failed ? 'NÃO ENVIADA · TOQUE P/ REENVIAR' : hourMinute(item.createdAt)}
+              </Text>
+              {item.mine && !failed ? (
+                item.state === 'sending' ? (
+                  <ActivityIndicator size={10} color={colors.textMuted} />
+                ) : (
+                  <Ionicons name="checkmark-done" size={13} color={colors.signal} />
+                )
+              ) : null}
+            </View>
           </View>
-        </View>
-      </Pressable>
+        </Pressable>
+      </View>
     );
   };
 
+  const filled = Math.min(SEGMENTS, Math.ceil((bytes / MAX_MESSAGE_BYTES) * SEGMENTS));
+
   return (
-    <KeyboardAvoidingView
-      style={styles.root}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Topo opacity={0.07} />
+      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
         <Pressable onPress={back} hitSlop={12} accessibilityLabel="Voltar">
-          <Ionicons name="arrow-back" size={28} color={colors.text} />
+          <Ionicons name="arrow-back" size={26} color={colors.text} />
         </Pressable>
         <Image source={images[group.image] ?? images.thumb1} style={styles.groupThumb} />
         <View style={{ flex: 1 }}>
           <Text style={styles.groupName} numberOfLines={1}>{group.name}</Text>
-          <Text style={styles.groupSub}>{group.members} membros</Text>
+          <Text style={type.data}>{group.members} membros · {group.destination}</Text>
         </View>
-        <Pressable onPress={() => setMenuOpen((v) => !v)} hitSlop={12} accessibilityLabel="Mais opções">
-          <Ionicons name="ellipsis-vertical" size={22} color={colors.text} />
+        <Pressable
+          onPress={() => { haptic.tap(); setMenuOpen((v) => !v); }}
+          hitSlop={12}
+          accessibilityLabel="Mais opções"
+          style={styles.moreBtn}
+        >
+          <Ionicons name="ellipsis-horizontal" size={20} color={colors.text} />
         </Pressable>
       </View>
 
-      {menuOpen ? (
-        <View style={[styles.menu, { top: insets.top + 64 }]}>
-          <Pressable style={styles.menuItem} onPress={() => { setMenuOpen(false); router.push(`/configuracoes?tab=group&groupId=${id}`); }}>
-            <Ionicons name="location-outline" size={18} color={colors.text} />
-            <Text style={styles.menuText}>Localização do grupo</Text>
-          </Pressable>
-          <Pressable style={styles.menuItem} onPress={deleteGroup}>
-            <Ionicons name="trash-outline" size={18} color={colors.danger} />
-            <Text style={[styles.menuText, { color: colors.danger }]}>Excluir grupo</Text>
-          </Pressable>
-        </View>
-      ) : null}
-
-      <View style={styles.statusBar}>
-        <View style={[styles.dot, { backgroundColor: radio ? colors.success : colors.danger }]} />
-        <Text style={styles.statusText}>{radio ? `${radio.name} · Sinal ${radio.signal}` : 'Rádio desconectado'}</Text>
+      {/* Telemetria do canal */}
+      <View style={styles.telemetry}>
+        {radio ? <LiveDot size={6} /> : <View style={[styles.deadDot]} />}
+        <Text style={[type.data, { color: radio ? colors.text : colors.danger }]}>
+          {radio ? radio.name : 'SEM RÁDIO'}
+        </Text>
+        {radio ? (
+          <>
+            <Text style={styles.sep}>/</Text>
+            <Text style={type.data}>{sig.dbm} dBm</Text>
+            <Text style={styles.sep}>/</Text>
+            <Text style={type.data}>{RADIO_FREQ}</Text>
+          </>
+        ) : null}
         <View style={{ flex: 1 }} />
-        <MaterialCommunityIcons name="account-group-outline" size={20} color={colors.textMuted} />
-        <Text style={styles.statusText}>{group.members}</Text>
+        <Text style={type.data}>CH-0{group.id}</Text>
       </View>
+
+      {menuOpen ? (
+        <>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setMenuOpen(false)} />
+          <View style={[styles.menu, { top: insets.top + 62 }]}>
+            <Pressable
+              style={styles.menuItem}
+              onPress={() => { setMenuOpen(false); router.push(`/configuracoes?tab=group&groupId=${id}`); }}
+            >
+              <Ionicons name="navigate-outline" size={17} color={colors.text} />
+              <Text style={styles.menuText}>Posição dos membros</Text>
+            </Pressable>
+            <View style={styles.menuRule} />
+            <Pressable style={styles.menuItem} onPress={deleteGroup}>
+              <Ionicons name="trash-outline" size={17} color={colors.danger} />
+              <Text style={[styles.menuText, { color: colors.danger }]}>Excluir grupo</Text>
+            </Pressable>
+          </View>
+        </>
+      ) : null}
 
       <FlatList
         ref={listRef}
         data={messages}
         keyExtractor={(m) => String(m.id)}
         renderItem={renderItem}
-        contentContainerStyle={{ padding: 16, gap: 12 }}
+        contentContainerStyle={{ padding: 16, gap: 14 }}
         onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
-        ListEmptyComponent={<Text style={styles.empty}>Nenhuma mensagem ainda. Diga olá!</Text>}
+        ListEmptyComponent={
+          <View style={{ alignItems: 'center', marginTop: 60, gap: 8 }}>
+            <Text style={type.label}>Canal em silêncio</Text>
+            <Text style={[type.small, { textAlign: 'center' }]}>Mande a primeira mensagem para o grupo.</Text>
+          </View>
+        }
       />
 
       <View style={[styles.composer, { paddingBottom: insets.bottom + 8 }]}>
@@ -217,7 +267,7 @@ export default function ChatScreen() {
             <TextInput
               value={text}
               onChangeText={setText}
-              placeholder="Digite uma mensagem..."
+              placeholder={radio ? 'Mensagem para o grupo' : 'Conecte um rádio para transmitir'}
               placeholderTextColor={colors.textFaint}
               style={styles.input}
               multiline
@@ -227,62 +277,128 @@ export default function ChatScreen() {
           <Pressable
             onPress={send}
             disabled={!text.trim() || overLimit}
-            style={[styles.sendBtn, (!text.trim() || overLimit) && { opacity: 0.45 }]}
+            style={({ pressed }) => [
+              styles.sendBtn,
+              (!text.trim() || overLimit) && { backgroundColor: colors.surfaceAlt },
+              pressed && { transform: [{ scale: 0.94 }] },
+            ]}
             accessibilityLabel="Enviar"
           >
-            <Ionicons name="send" size={22} color="#fff" />
+            <Ionicons name="arrow-up" size={22} color={!text.trim() || overLimit ? colors.textFaint : '#fff'} />
           </Pressable>
         </View>
-        <Text style={[styles.counter, overLimit && { color: colors.danger }]}>
-          {bytes} / {MAX_MESSAGE_BYTES} bytes
-        </Text>
+
+        {/* Medidor de pacote LoRa */}
+        <View style={styles.packetRow}>
+          <Text style={type.label}>Pacote</Text>
+          <View style={styles.packet}>
+            {Array.from({ length: SEGMENTS }, (_, i) => (
+              <View
+                key={i}
+                style={[
+                  styles.packetSeg,
+                  i < filled && { backgroundColor: overLimit ? colors.danger : i >= 16 ? colors.warning : colors.primary },
+                ]}
+              />
+            ))}
+          </View>
+          <Text style={[type.data, { fontSize: 11 }, overLimit && { color: colors.danger }]}>
+            {String(bytes).padStart(3, '0')}/{MAX_MESSAGE_BYTES} B
+          </Text>
+        </View>
       </View>
     </KeyboardAvoidingView>
   );
 }
 
+function DayDivider({ label }) {
+  return (
+    <View style={styles.day}>
+      <View style={styles.dayLine} />
+      <Text style={type.label}>{label}</Text>
+      <View style={styles.dayLine} />
+    </View>
+  );
+}
+
+// Mensagem com coordenadas vira um cartão de posição com mini mapa topográfico
+function CoordCard({ coords, mine }) {
+  const open = () => Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${coords.lat},${coords.lng}`);
+  return (
+    <Pressable onPress={open} style={({ pressed }) => [styles.coord, mine && { borderColor: colors.primary }, pressed && { opacity: 0.8 }]}>
+      <View style={styles.coordMap}>
+        <Svg width="100%" height="100%" viewBox="120 300 220 110" preserveAspectRatio="xMidYMid slice">
+          <Path d={TOPO_PATH} stroke="#7C8E99" strokeWidth={1} fill="none" opacity={0.55} />
+        </Svg>
+        <View style={styles.pin}>
+          <View style={styles.pinRing} />
+          <View style={styles.pinDot} />
+        </View>
+      </View>
+      <View style={{ padding: 12 }}>
+        <Text style={type.label}>Posição compartilhada</Text>
+        <Text style={styles.coordValue}>{toDMS(coords.lat, 'N', 'S')}</Text>
+        <Text style={styles.coordValue}>{toDMS(coords.lng, 'L', 'O')}</Text>
+        <Text style={[type.data, { color: colors.primary, marginTop: 8 }]}>ABRIR NO MAPA →</Text>
+      </View>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  header: {
-    flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingBottom: 14,
-    borderBottomWidth: 1, borderBottomColor: colors.border,
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingBottom: 12 },
+  groupThumb: { width: 42, height: 42, borderRadius: 10 },
+  groupName: { fontFamily: fonts.display, fontSize: 22, color: colors.text, textTransform: 'uppercase', letterSpacing: 0.3 },
+  moreBtn: {
+    width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: colors.lineStrong,
+    alignItems: 'center', justifyContent: 'center',
   },
-  groupThumb: { width: 46, height: 46, borderRadius: 23 },
-  groupName: { color: colors.text, fontSize: 17, fontWeight: '700' },
-  groupSub: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
+  telemetry: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 18, paddingVertical: 8,
+    borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, backgroundColor: 'rgba(20,26,30,0.7)',
+  },
+  deadDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.danger, marginHorizontal: 4 },
+  sep: { ...type.data, color: colors.textFaint },
   menu: {
-    position: 'absolute', right: 16, zIndex: 10, backgroundColor: colors.surfaceAlt,
-    borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingVertical: 6, elevation: 10,
+    position: 'absolute', right: 16, zIndex: 10, backgroundColor: colors.surfaceAlt, minWidth: 210,
+    borderRadius: radius.md, borderWidth: 1, borderColor: colors.lineStrong, paddingVertical: 4, elevation: 12,
+    shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 18,
   },
-  menuItem: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 12 },
-  menuText: { color: colors.text, fontSize: 15 },
-  statusBar: {
-    flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 24, paddingVertical: 12,
-    borderBottomWidth: 1, borderBottomColor: colors.border,
+  menuItem: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 13 },
+  menuRule: { height: 1, backgroundColor: colors.line, marginHorizontal: 12 },
+  menuText: { color: colors.text, fontSize: 15, fontFamily: fonts.bodyMedium },
+  day: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 },
+  dayLine: { flex: 1, height: 1, backgroundColor: colors.line },
+  msgRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  author: { fontFamily: fonts.monoMedium, color: colors.warning, fontSize: 11, letterSpacing: 0.8, marginBottom: 4, marginLeft: 2, textTransform: 'uppercase' },
+  bubble: { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10 },
+  bubbleOther: { backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.line, borderBottomLeftRadius: 4 },
+  bubbleMine: { backgroundColor: colors.primary, borderBottomRightRadius: 4 },
+  bubbleImage: { paddingHorizontal: 0, paddingVertical: 0, overflow: 'hidden', backgroundColor: colors.surfaceAlt, borderWidth: 0 },
+  bubbleFailed: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.danger, borderStyle: 'dashed' },
+  photo: { width: 240, height: 126 },
+  msgText: { color: colors.text, fontFamily: fonts.body, fontSize: 15, lineHeight: 21 },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, marginHorizontal: 2 },
+  time: { fontFamily: fonts.mono, color: colors.textFaint, fontSize: 10, letterSpacing: 0.4 },
+  coord: {
+    width: 240, borderRadius: 14, borderWidth: 1, borderColor: colors.lineStrong, backgroundColor: colors.surface,
+    overflow: 'hidden', borderBottomLeftRadius: 4,
   },
-  dot: { width: 10, height: 10, borderRadius: 5 },
-  statusText: { color: colors.textMuted, fontSize: 14 },
-  msgRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  bubble: { maxWidth: '76%', borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 10 },
-  bubbleOther: { backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border },
-  bubbleMine: { backgroundColor: colors.primary },
-  bubbleImage: { padding: 0, overflow: 'hidden', backgroundColor: colors.surfaceAlt },
-  bubbleFailed: { backgroundColor: '#8A2E2E' },
-  author: { color: colors.warning, fontWeight: '700', fontSize: 13, marginBottom: 4 },
-  photo: { width: 228, height: 120 },
-  msgText: { color: colors.text, fontSize: 15, lineHeight: 21 },
-  meta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6, marginTop: 4 },
-  metaOnImage: { position: 'absolute', right: 8, bottom: 6 },
-  time: { color: 'rgba(255,255,255,0.75)', fontSize: 11 },
-  failedText: { color: '#FFD6D6', fontSize: 11 },
-  empty: { color: colors.textMuted, textAlign: 'center', marginTop: 40 },
-  composer: { paddingHorizontal: 16, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: '#11181C' },
+  coordMap: { height: 84, backgroundColor: '#10171B', borderBottomWidth: 1, borderBottomColor: colors.line },
+  pin: { position: 'absolute', left: '50%', top: '50%', marginLeft: -11, marginTop: -11, width: 22, height: 22, alignItems: 'center', justifyContent: 'center' },
+  pinRing: { position: 'absolute', width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: colors.primary },
+  pinDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary },
+  coordValue: { fontFamily: fonts.monoMedium, fontSize: 15, color: colors.text, marginTop: 4 },
+  composer: { paddingHorizontal: 14, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: '#0E1316' },
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
   inputBox: {
-    flex: 1, minHeight: 46, maxHeight: 110, borderRadius: 23, borderWidth: 1, borderColor: colors.border,
-    backgroundColor: colors.surface, paddingHorizontal: 16, justifyContent: 'center',
+    flex: 1, minHeight: 46, maxHeight: 110, borderRadius: 14, borderWidth: 1, borderColor: colors.line,
+    backgroundColor: colors.surface, paddingHorizontal: 14, justifyContent: 'center',
   },
-  input: { color: colors.text, fontSize: 15, paddingVertical: 10 },
-  sendBtn: { width: 50, height: 50, borderRadius: 25, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  counter: { color: colors.textFaint, fontSize: 12, textAlign: 'right', marginTop: 6, marginRight: 8 },
+  input: { color: colors.text, fontSize: 15, fontFamily: fonts.body, paddingVertical: 11 },
+  sendBtn: { width: 46, height: 46, borderRadius: 14, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  packetRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 9, paddingHorizontal: 2 },
+  packet: { flex: 1, flexDirection: 'row', gap: 2 },
+  packetSeg: { flex: 1, height: 4, borderRadius: 1, backgroundColor: colors.line },
 });

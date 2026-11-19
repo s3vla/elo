@@ -12,18 +12,31 @@ import { Ionicons } from '@expo/vector-icons';
 import { groupsApi } from '../api/groupsApi';
 import { deviceApi } from '../api/deviceApi';
 import RadioCard from '../components/RadioCard';
+import Topo from '../components/Topo';
 import { EmptyView, ErrorView, LoadingView } from '../components/StateView';
 import { useToast } from '../components/Toast';
-import { activityStatus, timeAgo } from '../utils/format';
+import { activityStatus, timeShort } from '../utils/format';
+import { daysUntil, haptic } from '../utils/field';
 import { confirm } from '../utils/confirm';
-import { colors, images, radius } from '../theme';
+import { colors, fonts, images, radius, type } from '../theme';
 
 const FILTERS = [
   { key: 'all', label: 'Todos' },
   { key: 'active', label: 'Ativos' },
-  { key: 'idle', label: 'Inativos' },
+  { key: 'idle', label: 'Parados' },
 ];
-const STATUS_COLOR = { active: colors.success, recent: colors.warning, idle: colors.idle };
+const STATUS_COLOR = { active: colors.signal, recent: colors.warning, idle: colors.idle };
+const WEEKDAYS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
+const MONTHS = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+
+function departureLabel(date) {
+  const d = daysUntil(date);
+  if (d === null) return null;
+  if (d < 0) return 'EM CAMPO';
+  if (d === 0) return 'SAI HOJE';
+  if (d === 1) return 'SAI AMANHÃ';
+  return `SAI EM ${d} D`;
+}
 
 export default function GroupsScreen() {
   const insets = useSafeAreaInsets();
@@ -67,9 +80,10 @@ export default function GroupsScreen() {
   };
 
   const onDelete = async (group) => {
+    haptic.tap();
     const ok = await confirm({
       title: 'Excluir grupo',
-      message: `Deseja excluir "${group.name}"? Essa ação não pode ser desfeita.`,
+      message: `"${group.name}" e todas as mensagens serão apagados para todos os membros.`,
       confirmText: 'Excluir',
       destructive: true,
     });
@@ -78,7 +92,7 @@ export default function GroupsScreen() {
     try {
       await groupsApi.remove(group.id);
       setGroups((prev) => prev.filter((g) => g.id !== group.id));
-      toast.show('Grupo excluído.');
+      toast.show(`"${group.name}" foi excluído.`);
     } catch (e) {
       toast.show(e.message, 'error');
     } finally {
@@ -86,10 +100,15 @@ export default function GroupsScreen() {
     }
   };
 
+  const counts = useMemo(() => {
+    const idle = groups.filter((g) => activityStatus(g.lastActivity) === 'idle').length;
+    return { all: groups.length, active: groups.length - idle, idle };
+  }, [groups]);
+
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
     return groups.filter((g) => {
-      if (q && !g.name.toLowerCase().includes(q)) return false;
+      if (q && !g.name.toLowerCase().includes(q) && !(g.destination ?? '').toLowerCase().includes(q)) return false;
       const st = activityStatus(g.lastActivity);
       if (filter === 'active') return st !== 'idle';
       if (filter === 'idle') return st === 'idle';
@@ -97,17 +116,24 @@ export default function GroupsScreen() {
     });
   }, [groups, search, filter]);
 
+  const now = new Date();
   const header = (
     <View>
       <View style={[styles.hero, { paddingTop: insets.top + 8 }]}>
-        <Pressable
-          style={styles.menu}
-          onPress={() => router.push('/configuracoes')}
-          hitSlop={12}
-          accessibilityLabel="Configurações"
-        >
-          <Ionicons name="menu" size={30} color={colors.text} />
-        </Pressable>
+        <View style={styles.topBar}>
+          <Text style={type.data}>
+            {WEEKDAYS[now.getDay()]} · {String(now.getDate()).padStart(2, '0')} {MONTHS[now.getMonth()]}
+          </Text>
+          <Pressable
+            onPress={() => router.push('/configuracoes')}
+            hitSlop={12}
+            accessibilityLabel="Configurações"
+            style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.6 }]}
+          >
+            <Ionicons name="options-outline" size={20} color={colors.text} />
+          </Pressable>
+        </View>
+        <Text style={type.label}>Base · {counts.all} grupos</Text>
         <Text style={styles.title}>Grupos</Text>
       </View>
 
@@ -122,85 +148,100 @@ export default function GroupsScreen() {
         ) : null}
 
         <View style={styles.search}>
-          <Ionicons name="search" size={18} color={colors.textMuted} />
+          <Ionicons name="search" size={16} color={colors.textMuted} />
           <TextInput
             value={search}
             onChangeText={setSearch}
-            placeholder="Buscar grupo..."
+            placeholder="Buscar grupo ou destino"
             placeholderTextColor={colors.textFaint}
             style={styles.searchInput}
             accessibilityLabel="Buscar grupo"
           />
           {search ? (
             <Pressable onPress={() => setSearch('')} hitSlop={10} accessibilityLabel="Limpar busca">
-              <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+              <Ionicons name="close" size={16} color={colors.textMuted} />
             </Pressable>
           ) : null}
         </View>
 
-        <View style={styles.chips}>
-          {FILTERS.map((f) => (
-            <Pressable
-              key={f.key}
-              onPress={() => setFilter(f.key)}
-              style={[styles.chip, filter === f.key && styles.chipActive]}
-              accessibilityRole="button"
-              accessibilityState={{ selected: filter === f.key }}
-            >
-              <Text style={[styles.chipText, filter === f.key && styles.chipTextActive]}>{f.label}</Text>
-            </Pressable>
-          ))}
+        <View style={styles.segment}>
+          {FILTERS.map((f) => {
+            const on = filter === f.key;
+            return (
+              <Pressable
+                key={f.key}
+                onPress={() => { haptic.tap(); setFilter(f.key); }}
+                style={[styles.segItem, on && styles.segItemOn]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+              >
+                <Text style={[styles.segText, on && styles.segTextOn]}>{f.label}</Text>
+                <Text style={[styles.segCount, on && { color: colors.primary }]}>{counts[f.key]}</Text>
+              </Pressable>
+            );
+          })}
         </View>
 
         <View style={styles.sectionRow}>
-          <Text style={styles.section}>SEUS GRUPOS</Text>
-          <Pressable onPress={() => router.push('/novo-grupo')} hitSlop={10}>
-            <Text style={styles.newGroup}>+ Novo grupo</Text>
+          <Text style={type.label}>Seus grupos</Text>
+          <Pressable
+            onPress={() => router.push('/novo-grupo')}
+            hitSlop={10}
+            style={({ pressed }) => [styles.newBtn, pressed && { opacity: 0.7 }]}
+          >
+            <Ionicons name="add" size={16} color={colors.primary} />
+            <Text style={styles.newGroup}>Novo grupo</Text>
           </Pressable>
         </View>
       </View>
     </View>
   );
 
-  const renderItem = ({ item }) => {
+  const renderItem = ({ item, index }) => {
     const st = activityStatus(item.lastActivity);
     const deleting = deletingId === item.id;
+    const dep = departureLabel(item.departureDate);
     return (
       <Pressable
-        style={({ pressed }) => [styles.row, (pressed || deleting) && { opacity: 0.6 }]}
+        style={({ pressed }) => [styles.row, (pressed || deleting) && { opacity: 0.6, transform: [{ scale: 0.99 }] }]}
         onPress={() => router.push(`/chat/${item.id}`)}
         onLongPress={() => onDelete(item)}
+        delayLongPress={350}
         disabled={deleting}
         accessibilityHint="Toque para abrir o chat. Segure para excluir."
       >
+        <Text style={styles.rowIndex}>{String(index + 1).padStart(2, '0')}</Text>
         <Image source={images[item.image] ?? images.thumb1} style={styles.thumb} />
         <View style={{ flex: 1 }}>
           <Text style={styles.rowTitle} numberOfLines={1}>{item.name}</Text>
-          <Text style={styles.rowSub}>{item.members} membros</Text>
+          <Text style={styles.rowMeta} numberOfLines={1}>
+            {item.members}/{item.maxMembers ?? '—'} MEMB{dep ? `  ·  ${dep}` : ''}
+          </Text>
         </View>
         <View style={styles.rowRight}>
           <View style={[styles.statusDot, { backgroundColor: STATUS_COLOR[st] }]} />
-          <Text style={styles.rowTime}>{deleting ? 'Excluindo...' : timeAgo(item.lastActivity)}</Text>
+          <Text style={styles.rowTime}>{deleting ? 'apagando…' : timeShort(item.lastActivity)}</Text>
         </View>
       </Pressable>
     );
   };
 
   let empty = null;
-  if (status === 'loading') empty = <LoadingView text="Buscando grupos..." />;
+  if (status === 'loading') empty = <LoadingView text="Buscando grupos" />;
   else if (status === 'error') empty = <ErrorView error={error} onRetry={() => load()} />;
-  else if (groups.length === 0) empty = <EmptyView text="Você ainda não tem grupos. Crie o primeiro!" />;
-  else empty = <EmptyView icon="search" text="Nenhum grupo encontrado com esse filtro." />;
+  else if (groups.length === 0) empty = <EmptyView title="Nenhum grupo" text="Crie o primeiro grupo e compartilhe o convite com a equipe." />;
+  else empty = <EmptyView text={`Nada encontrado para "${search || FILTERS.find((f) => f.key === filter).label}".`} />;
 
   return (
     <View style={styles.root}>
-      {/* Foto de fundo fixa (como no Figma), escurecendo para baixo */}
+      {/* Foto de fundo fixa (como no Figma), escurecendo para baixo + curvas de nível */}
       <Image source={images.bgGroups} style={styles.bgImg} resizeMode="cover" />
       <LinearGradient
-        colors={['rgba(14,19,22,0.05)', 'rgba(14,19,22,0.65)', colors.bg]}
-        locations={[0, 0.45, 0.8]}
+        colors={['rgba(11,15,17,0.15)', 'rgba(11,15,17,0.7)', colors.bg]}
+        locations={[0, 0.38, 0.62]}
         style={StyleSheet.absoluteFill}
       />
+      <Topo opacity={0.12} style={{ top: '40%' }} />
       <FlatList
         data={status === 'ready' ? visible : []}
         keyExtractor={(g) => String(g.id)}
@@ -225,37 +266,49 @@ export default function GroupsScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   bgImg: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
-  hero: { height: 300, justifyContent: 'flex-end', paddingHorizontal: 24, paddingBottom: 20 },
-  menu: { position: 'absolute', right: 24, top: 56 },
-  title: { color: colors.text, fontSize: 34, fontWeight: '800' },
+  hero: { minHeight: 290, justifyContent: 'flex-end', paddingHorizontal: 24, paddingBottom: 18 },
+  topBar: {
+    position: 'absolute', top: 0, left: 24, right: 24, flexDirection: 'row',
+    justifyContent: 'space-between', alignItems: 'center', marginTop: 52,
+  },
+  iconBtn: {
+    width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: 'rgba(11,15,17,0.45)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)',
+  },
+  title: { ...type.h1, fontSize: 64, lineHeight: 62, marginTop: 4 },
   pad: { paddingHorizontal: 24 },
   search: {
     flexDirection: 'row', alignItems: 'center', gap: 10, height: 46,
     paddingHorizontal: 14, borderRadius: radius.md, backgroundColor: colors.surface,
-    borderWidth: 1, borderColor: colors.border,
+    borderWidth: 1, borderColor: colors.line,
   },
-  searchInput: { flex: 1, color: colors.text, fontSize: 15 },
-  chips: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  chip: {
-    paddingHorizontal: 14, paddingVertical: 7, borderRadius: radius.pill,
-    borderWidth: 1, borderColor: colors.border,
+  searchInput: { flex: 1, color: colors.text, fontSize: 15, fontFamily: fonts.body },
+  segment: {
+    flexDirection: 'row', marginTop: 12, padding: 3, borderRadius: radius.md,
+    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line,
   },
-  chipActive: { backgroundColor: 'rgba(255,90,31,0.15)', borderColor: colors.primary },
-  chipText: { color: colors.textMuted, fontSize: 13 },
-  chipTextActive: { color: colors.primary, fontWeight: '700' },
-  sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 20, marginBottom: 12 },
-  section: { color: colors.textMuted, fontSize: 12, letterSpacing: 0.5 },
-  newGroup: { color: colors.primary, fontSize: 14, fontWeight: '700' },
+  segItem: {
+    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+    paddingVertical: 8, borderRadius: 9,
+  },
+  segItemOn: { backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.lineStrong },
+  segText: { fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.textMuted },
+  segTextOn: { color: colors.text },
+  segCount: { fontFamily: fonts.mono, fontSize: 11, color: colors.textFaint },
+  sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 26, marginBottom: 12 },
+  newBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  newGroup: { color: colors.primary, fontFamily: fonts.displaySemi, fontSize: 16, letterSpacing: 0.6, textTransform: 'uppercase' },
   row: {
     flexDirection: 'row', alignItems: 'center', marginHorizontal: 24, marginBottom: 10,
-    padding: 10, borderRadius: radius.md, backgroundColor: 'rgba(26,33,38,0.88)',
-    borderWidth: 1, borderColor: colors.border,
+    paddingVertical: 10, paddingRight: 12, paddingLeft: 10, borderRadius: radius.md,
+    backgroundColor: colors.surfaceGlass, borderWidth: 1, borderColor: colors.line,
   },
-  thumb: { width: 56, height: 56, borderRadius: 10, marginRight: 12 },
-  rowTitle: { color: colors.text, fontSize: 16, fontWeight: '700' },
-  rowSub: { color: colors.textMuted, fontSize: 13, marginTop: 4 },
-  rowRight: { alignItems: 'flex-end', justifyContent: 'space-between', alignSelf: 'stretch', paddingVertical: 6 },
-  statusDot: { width: 8, height: 8, borderRadius: 4 },
-  rowTime: { color: colors.textMuted, fontSize: 12 },
-  tip: { color: colors.textFaint, fontSize: 12, textAlign: 'center', marginTop: 8 },
+  rowIndex: { fontFamily: fonts.mono, fontSize: 10, color: colors.textFaint, width: 18, transform: [{ rotate: '-90deg' }] },
+  thumb: { width: 54, height: 54, borderRadius: 10, marginRight: 12 },
+  rowTitle: { fontFamily: fonts.bodySemi, color: colors.text, fontSize: 16 },
+  rowMeta: { ...type.data, fontSize: 11, marginTop: 5, letterSpacing: 0.6 },
+  rowRight: { alignItems: 'flex-end', justifyContent: 'space-between', alignSelf: 'stretch', paddingVertical: 4 },
+  statusDot: { width: 7, height: 7, borderRadius: 4 },
+  rowTime: { fontFamily: fonts.mono, color: colors.textMuted, fontSize: 11 },
+  tip: { ...type.data, fontSize: 11, color: colors.textFaint, textAlign: 'center', marginTop: 10 },
 });

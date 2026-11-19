@@ -1,13 +1,33 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { colors, radius } from '../theme';
+import { useEffect, useRef } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { colors, fonts, radius, type } from '../theme';
+import { haptic } from '../utils/field';
 
-// Estados de uma consulta à API: carregando, erro (com "Tentar novamente") e vazio.
-export function LoadingView({ text = 'Carregando...' }) {
+// Estados de uma consulta à API: carregando, erro (com "Tentar de novo") e vazio.
+// Linguagem de rádio: "buscando sinal", "sem sinal com a base".
+
+export function LoadingView({ text = 'Sincronizando...' }) {
+  const pulse = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.timing(pulse, { toValue: 1, duration: 1400, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulse]);
   return (
-    <View style={styles.box}>
-      <ActivityIndicator color={colors.primary} size="large" />
-      <Text style={styles.muted}>{text}</Text>
+    <View style={styles.box} accessibilityLabel={text}>
+      <View style={styles.radar}>
+        <Animated.View
+          style={[
+            styles.ring,
+            { opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.8, 0] }) },
+            { transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1.6] }) }] },
+          ]}
+        />
+        <View style={styles.core} />
+      </View>
+      <Text style={type.label}>{text}</Text>
     </View>
   );
 }
@@ -16,42 +36,43 @@ export function ErrorView({ error, onRetry }) {
   const offline = error?.isConnectionError;
   return (
     <View style={styles.box}>
-      <Ionicons name={offline ? 'cloud-offline-outline' : 'warning-outline'} size={40} color={colors.danger} />
-      <Text style={styles.title}>{offline ? 'Falha de comunicação' : 'Algo deu errado'}</Text>
+      <Text style={styles.code}>{offline ? 'ERR · SEM SINAL' : `ERR · ${error?.status ?? '???'}`}</Text>
+      <Text style={styles.title}>{offline ? 'Sem sinal com a base' : 'Algo saiu da trilha'}</Text>
       <Text style={styles.muted}>{error?.message ?? 'Erro desconhecido.'}</Text>
       {onRetry ? (
-        <Pressable style={styles.retry} onPress={onRetry} accessibilityRole="button">
-          <Ionicons name="refresh" size={16} color={colors.primary} />
-          <Text style={styles.retryText}>Tentar novamente</Text>
+        <Pressable
+          style={({ pressed }) => [styles.retry, pressed && { opacity: 0.7 }]}
+          onPress={() => { haptic.tap(); onRetry(); }}
+          accessibilityRole="button"
+        >
+          <Text style={styles.retryText}>↻  Tentar de novo</Text>
         </Pressable>
       ) : null}
     </View>
   );
 }
 
-export function EmptyView({ icon = 'albums-outline', text }) {
+export function EmptyView({ title, text }) {
   return (
     <View style={styles.box}>
-      <Ionicons name={icon} size={36} color={colors.textFaint} />
+      <Text style={styles.code}>— — —</Text>
+      {title ? <Text style={styles.title}>{title}</Text> : null}
       <Text style={styles.muted}>{text}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { alignItems: 'center', justifyContent: 'center', paddingVertical: 36, gap: 10 },
-  title: { color: colors.text, fontSize: 17, fontWeight: '700' },
-  muted: { color: colors.textMuted, fontSize: 14, textAlign: 'center', paddingHorizontal: 24 },
+  box: { alignItems: 'center', justifyContent: 'center', paddingVertical: 40, paddingHorizontal: 24, gap: 10 },
+  radar: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  ring: { position: 'absolute', width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: colors.primary },
+  core: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary },
+  code: { fontFamily: fonts.monoMedium, fontSize: 11, letterSpacing: 1.6, color: colors.danger },
+  title: { fontFamily: fonts.display, fontSize: 26, color: colors.text, textTransform: 'uppercase', textAlign: 'center' },
+  muted: { fontFamily: fonts.body, color: colors.textMuted, fontSize: 14, lineHeight: 20, textAlign: 'center' },
   retry: {
-    marginTop: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    borderRadius: radius.pill,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
+    marginTop: 8, borderWidth: 1, borderColor: colors.primary, borderRadius: radius.pill,
+    paddingHorizontal: 20, paddingVertical: 10,
   },
-  retryText: { color: colors.primary, fontWeight: '700' },
+  retryText: { color: colors.primary, fontFamily: fonts.monoMedium, fontSize: 13, letterSpacing: 0.6 },
 });

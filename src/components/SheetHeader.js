@@ -1,20 +1,32 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../theme';
+import { colors, type } from '../theme';
 
-// Cabeçalho das telas modais: título grande + botão fechar.
-export default function SheetHeader({ title, onClose }) {
+// Cabeçalho das telas modais: sobrelinha monoespaçada + título condensado + fechar.
+export default function SheetHeader({ eyebrow, title, onClose }) {
   return (
     <View style={styles.row}>
-      <Text style={styles.title}>{title}</Text>
-      <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Fechar">
-        <Ionicons name="close" size={30} color={colors.text} />
+      <View style={{ flex: 1 }}>
+        {eyebrow ? <Text style={[type.label, { marginBottom: 6 }]}>{eyebrow}</Text> : null}
+        <Text style={type.h1}>{title}</Text>
+      </View>
+      <Pressable
+        onPress={onClose}
+        hitSlop={12}
+        accessibilityRole="button"
+        accessibilityLabel="Fechar"
+        style={({ pressed }) => [styles.close, pressed && { opacity: 0.6 }]}
+      >
+        <Ionicons name="close" size={22} color={colors.text} />
       </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginVertical: 20 },
-  title: { color: colors.text, fontSize: 26, fontWeight: '800' },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 16, marginBottom: 24 },
+  close: {
+    width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: '#34414B',
+    alignItems: 'center', justifyContent: 'center', marginBottom: 4,
+  },
 });

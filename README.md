@@ -64,6 +64,22 @@ server/
 A tela nunca chama `fetch` diretamente: ela chama `groupsApi.create(...)`, que usa o
 `client.js`. Assim, se a API mudar, só a pasta `api/` é alterada.
 
+## Identidade visual: "instrumento de campo"
+
+O ELO funciona por rádio, sem internet. Por isso a interface foi desenhada como um
+equipamento de expedição (GPS, rádio portátil, mapa topográfico), mantendo a base do
+Figma: fundo escuro, laranja `#FF5A1F` e fotos de montanha.
+
+- **Tipografia:** Barlow Condensed (títulos, lembra placa de trilha), IBM Plex Sans
+  (textos) e IBM Plex Mono (dados: coordenadas, sinal, horários).
+- **Dados reais como decoração:** sinal em dBm, frequência 915 MHz, dias até a saída,
+  distância e direção de cada membro (fórmula de Haversine em `src/utils/field.js`).
+- **Curvas de nível** geradas por algoritmo (marching squares) como textura de fundo.
+- **Detalhes de rádio:** avisos "TX OK / TX FALHOU", medidor de pacote de 200 bytes,
+  mensagens com coordenadas viram cartão de posição, vibração (haptics) nas ações.
+
+Referências: Gaia GPS, Garmin inReach, Arc'teryx e painéis da Teenage Engineering.
+
 ## Requisitos do trabalho
 
 | Requisito | Onde está |

@@ -25,7 +25,7 @@ export default function Avatar({ name, size = 40, status }) {
 
 const styles = StyleSheet.create({
   circle: { alignItems: 'center', justifyContent: 'center' },
-  text: { color: '#fff', fontWeight: '700' },
+  text: { color: '#fff', fontFamily: 'BarlowCondensed_700Bold' },
   status: {
     position: 'absolute', right: -1, bottom: -1, width: 12, height: 12,
     borderRadius: 6, borderWidth: 2, borderColor: '#1A2126',
