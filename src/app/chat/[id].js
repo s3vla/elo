@@ -36,17 +36,12 @@ const SEGMENTS = 20; // medidor de pacote: 20 segmentos de 10 bytes
 const DEFAULT_QUICK = ['OK, entendido.', 'Parado aqui.', 'Chegando.'];
 const QUICK_ICONS = ['checkmark', 'hand-left-outline', 'walk'];
 const QUICK_SHORT = { 'OK, entendido.': 'OK', 'Parado aqui.': 'Parado', 'Chegando.': 'Chegando' };
-const QUICK = [
-  { text: 'OK, entendido.', label: 'OK', icon: 'checkmark' },
-  { text: 'Parado aqui.', label: 'Parado', icon: 'hand-left-outline' },
-  { text: 'Chegando.', label: 'Chegando', icon: 'walk' },
-];
 const SOS_TEXT = 'SOS · Preciso de ajuda!';
 const SOS_HOLD_MS = 1000;
 
 export default function ChatScreen() {
   const theme = useThemeName();
-  const { id } = useLocalSearchParams();
+  const { id, convite } = useLocalSearchParams();
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const listRef = useRef(null);
@@ -62,6 +57,7 @@ export default function ChatScreen() {
   const [attachOpen, setAttachOpen] = useState(false);
   const [locating, setLocating] = useState(false);
   const [inputFocused, setInputFocused] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(convite === '1');
   const [quickTexts, setQuickTexts] = useState(DEFAULT_QUICK);
   const quickList = quickTexts.map((t, i) => ({ text: t, label: QUICK_SHORT[t] ?? t, icon: QUICK_ICONS[i] ?? 'chatbubble-outline' }));
 
@@ -74,6 +70,8 @@ export default function ChatScreen() {
   }, [menuOpen, attachOpen]);
   const [composerH, setComposerH] = useState(140);
   const near = { bottom: composerH + 8 }; // avisos do chat perto do polegar, acima do compositor
+  // Na tela do chat todo aviso aparece embaixo: no topo cobriria o SOS e o menu
+  const say = (msg, kind, opts = {}) => toast.show(msg, kind, { ...near, ...opts });
 
   const load = useCallback(async () => {
     setStatus('loading');
@@ -119,18 +117,18 @@ export default function ChatScreen() {
       groupsApi.touch(id).catch(() => {});
     } catch (e) {
       setMessages((prev) => prev.map((m) => (m.id === localId ? { ...m, state: 'failed' } : m)));
-      toast.show(`${e.message} Toque na mensagem para reenviar.`, 'txfail');
+      say(`${e.message} Toque na mensagem para reenviar.`, 'txfail');
     }
   };
 
   const send = () => {
     const msg = validateMessage(text);
     if (msg) {
-      toast.show(msg, 'check');
+      say(msg, 'check');
       return;
     }
     if (!radio) {
-      toast.show('Conecte um rádio para transmitir.', 'check');
+      say('Conecte um rádio para transmitir.', 'check');
       return;
     }
     haptic.tap();
@@ -171,7 +169,7 @@ export default function ChatScreen() {
   };
   const quick = (body, label) => {
     if (!radio) {
-      toast.show('Conecte um rádio para transmitir.', 'check', near);
+      say('Conecte um rádio para transmitir.', 'check');
       return;
     }
     haptic.tap();
@@ -195,14 +193,13 @@ export default function ChatScreen() {
   // SOS: sai na hora (já foi preciso segurar 1 s) e manda a posição junto
   const sendSos = () => {
     if (!radio) {
-      toast.show('Sem rádio conectado: o SOS não pode ser transmitido.', 'txfail', near);
+      say('Sem rádio conectado: o SOS não pode ser transmitido.', 'txfail');
       return;
     }
     haptic.error();
     post(SOS_TEXT);
     sendPosition();
-    toast.show('SOS enviado com a sua posição para todo o grupo.', 'tx', {
-      ...near,
+    say('SOS enviado com a sua posição para todo o grupo.', 'tx', {
       duration: 15000,
       action: { label: 'Foi alarme falso', onPress: () => post('Alarme falso: estou bem, desconsiderem o SOS.') },
     });
@@ -210,7 +207,7 @@ export default function ChatScreen() {
 
   const openAttach = () => {
     if (!radio) {
-      toast.show('Conecte um rádio para transmitir.', 'check');
+      say('Conecte um rádio para transmitir.', 'check');
       return;
     }
     haptic.tap();
@@ -221,7 +218,7 @@ export default function ChatScreen() {
     setAttachOpen(false);
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
-      toast.show('Permita o acesso às fotos para anexar.', 'check');
+      say('Permita o acesso às fotos para anexar.', 'check');
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -243,7 +240,7 @@ export default function ChatScreen() {
       haptic.tap();
       post(positionText(pos));
     } catch (e) {
-      toast.show(e.message, 'error');
+      say(e.message, 'error');
     } finally {
       setLocating(false);
     }
@@ -260,10 +257,10 @@ export default function ChatScreen() {
     if (!ok) return;
     try {
       await groupsApi.remove(group.id);
-      toast.show(`"${group.name}" foi excluído.`);
+      say(`"${group.name}" foi excluído.`);
       router.back();
     } catch (e) {
-      toast.show(e.message, 'error');
+      say(e.message, 'error');
     }
   };
 
@@ -360,7 +357,7 @@ export default function ChatScreen() {
           <Text style={styles.groupName} numberOfLines={2} accessibilityRole="header">{group.name}</Text>
           <Text style={type.data} numberOfLines={1}>{group.destination}</Text>
         </View>
-        <SosButton onFire={sendSos} onShortTap={() => toast.show('Segure o SOS por 1 segundo para pedir ajuda ao grupo.', 'info', { ...near, action: { label: 'Como funciona', onPress: () => router.push('/ajuda') } })} />
+        <SosButton onFire={sendSos} onShortTap={() => say('Segure o SOS por 1 segundo para pedir ajuda ao grupo.', 'info', { action: { label: 'Como funciona', onPress: () => router.push('/ajuda') } })} />
         <Pressable
           onPress={() => { haptic.tap(); setMenuOpen((v) => !v); }}
           accessibilityRole="button"
@@ -370,6 +367,10 @@ export default function ChatScreen() {
           <Ionicons name="ellipsis-horizontal" size={20} color={colors.text} />
         </Pressable>
       </View>
+
+      {inviteOpen && group.inviteCode ? (
+        <InvitePanel code={group.inviteCode} onClose={() => setInviteOpen(false)} onCopied={() => say('Convite copiado. Mande pelo rádio ou por mensagem.', 'success')} />
+      ) : null}
 
       {/* Telemetria do canal */}
       <View style={styles.telemetry}>
@@ -407,6 +408,14 @@ export default function ChatScreen() {
             >
               <Ionicons name="people-outline" size={17} color={colors.text} />
               <Text style={styles.menuText}>Equipe</Text>
+            </Pressable>
+            <Pressable
+              style={styles.menuItem}
+              accessibilityRole="menuitem"
+              onPress={() => { setMenuOpen(false); setInviteOpen(true); }}
+            >
+              <Ionicons name="person-add-outline" size={17} color={colors.text} />
+              <Text style={styles.menuText}>Convite do grupo</Text>
             </Pressable>
             <Pressable
               style={styles.menuItem}
@@ -598,6 +607,30 @@ function ChatPhoto({ uri, dim }) {
 
 // Botão SOS: precisa segurar 1 s (o anel enche) para não disparar sem querer.
 // Leitor de tela: a ação padrão abre uma confirmação.
+// Convite para outra pessoa entrar no grupo (aparece ao criar e no menu "…")
+function InvitePanel({ code, onClose, onCopied }) {
+  const link = `elo://convite/${code}`;
+  const copy = async () => { await Clipboard.setStringAsync(link); haptic.tap(); onCopied(); };
+  return (
+    <View style={styles.invite} accessibilityLiveRegion="polite">
+      <View style={{ flex: 1 }}>
+        <Text style={type.label}>Convite do grupo</Text>
+        <Text style={styles.inviteCode} selectable>{link}</Text>
+        <Text style={type.small}>Quem tiver o convite entra pela aba Entrar, em Novo grupo.</Text>
+      </View>
+      <View style={{ gap: 8 }}>
+        <Pressable onPress={copy} style={({ pressed }) => [styles.coordBtn, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel="Copiar convite">
+          <Ionicons name="copy-outline" size={16} color={colors.primary} />
+          <Text style={styles.coordBtnText}>Copiar</Text>
+        </Pressable>
+        <Pressable onPress={onClose} style={({ pressed }) => [styles.coordLink, { alignItems: 'center' }, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel="Fechar convite">
+          <Text style={type.meta}>Fechar</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
 function positionText(pos) {
   const lat = `${Math.abs(pos.lat).toFixed(4)}° ${pos.lat < 0 ? 'S' : 'N'}`;
   const lng = `${Math.abs(pos.lng).toFixed(4)}° ${pos.lng < 0 ? 'O' : 'L'}`;
@@ -784,6 +817,11 @@ const styles = themed((colors) => ({
   pin: { position: 'absolute', left: '50%', top: '50%', marginLeft: -11, marginTop: -11, width: 22, height: 22, alignItems: 'center', justifyContent: 'center' },
   pinRing: { position: 'absolute', width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: colors.primary },
   pinDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary },
+  invite: {
+    flexDirection: 'row', gap: 12, marginHorizontal: 14, marginBottom: 8, padding: 14,
+    borderRadius: radius.md, borderWidth: 2, borderColor: colors.primary, backgroundColor: colors.surface,
+  },
+  inviteCode: { fontFamily: fonts.monoMedium, fontSize: 15, color: colors.text, marginVertical: 6 },
   coordActions: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
   coordBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 12,

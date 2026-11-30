@@ -86,7 +86,7 @@ Referências: Gaia GPS, Garmin inReach, Arc'teryx e painéis da Teenage Engineer
 
 | Requisito | Onde está |
 |---|---|
-| **3+ telas com navegação** | Boas-vindas → Grupos → Chat / Novo grupo / Configurações, mais Equipe e Como funciona (7 telas, Expo Router) |
+| **3+ telas com navegação** | Boas-vindas → Grupos → Chat / Novo grupo / Ajustes, mais Equipe e Como funciona (7 telas, Expo Router) |
 | **3+ interações** | Busca de grupos · filtro Todos/Ativos/Silêncio · excluir com confirmação (segurar o grupo ou menu ⋮ do chat) · selecionar/conectar rádio · alternar compartilhamento de localização · escolher intervalo · reenviar mensagem que falhou · anexar foto da galeria ou a própria posição no chat (clipe) · colar convite · puxar para atualizar |
 | **Formulário com 5+ campos** | "Criar grupo": nome, destino, data de saída, máx. membros, contato de emergência, descrição (6 campos) |
 | **Obrigatórios + 2 regras extras** | Nome 3–30 caracteres · data DD/MM/AAAA válida, não no passado e em até 1 ano · membros inteiro entre 2 e 50 · telefone com 10–11 dígitos · descrição até 200. Erros aparecem em vermelho abaixo do campo |

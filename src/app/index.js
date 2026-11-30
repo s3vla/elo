@@ -54,7 +54,7 @@ export default function WelcomeScreen() {
         <View style={styles.specs}>
           <Spec value="~10 km" label="alcance" />
           <View style={styles.specDivider} />
-          <Spec value="Offline" label="sem internet" />
+          <Spec value="Offline" label="sem rede" />
           <View style={styles.specDivider} />
           <Spec value="~200" label="letras" />
         </View>
@@ -81,9 +81,6 @@ function Spec({ value, label }) {
 const styles = themed((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   bg: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
-  strip: {
-    position: 'absolute', left: 24, right: 24, flexDirection: 'row', justifyContent: 'space-between',
-  },
   logo: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   content: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 24 },
   headline: { ...type.hero },

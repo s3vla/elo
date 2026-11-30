@@ -29,7 +29,7 @@ const TOPICS = [
   {
     icon: 'create-outline',
     title: 'Suas mensagens prontas',
-    text: 'Em Ajustes, troque as três frases pelas que o seu grupo mais usa ("Água aqui", "Esperem", "Vou na frente"). Elas aparecem no chat no lugar de OK, Parado e Chegando.',
+    text: 'Em Ajustes (engrenagem na lista de grupos), troque as três frases pelas que o seu grupo mais usa ("Água aqui", "Esperem", "Vou na frente"). Elas aparecem no chat no lugar de OK, Parado e Chegando.',
   },
   {
     icon: 'keypad-outline',

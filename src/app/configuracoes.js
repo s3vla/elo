@@ -11,6 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { deviceApi } from '../api/deviceApi';
 import { groupsApi } from '../api/groupsApi';
 import Button from '../components/Button';
+import TextField from '../components/TextField';
 import Tabs from '../components/Tabs';
 import SheetHeader from '../components/SheetHeader';
 import Avatar from '../components/Avatar';
@@ -41,7 +42,7 @@ export default function SettingsScreen() {
     <View style={styles.root}>
       <Topo opacity={0.08} color={colors.topo} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 32 }}>
-        <SheetHeader title="Configurações" onClose={close} />
+        <SheetHeader title="Ajustes" onClose={close} />
         {groupId ? (
           <Tabs
             tabs={[{ key: 'device', label: 'Dispositivo' }, { key: 'group', label: 'Grupo' }]}
@@ -357,22 +358,19 @@ function QuickEditor({ profile, onSaved }) {
     <View style={{ marginTop: 28 }}>
       <Text style={styles.label}>Mensagens prontas do chat</Text>
       {texts.map((t, i) => (
-        <View key={i} style={[styles.field, { marginBottom: 8 }]}>
-          <Text style={styles.quickNum}>{i + 1}</Text>
-          <TextInput
-            value={t}
-            onChangeText={(v) => setTexts((prev) => prev.map((x, j) => (j === i ? v : x)))}
-            maxLength={24}
-            style={styles.fieldInput}
-            accessibilityLabel={`Mensagem pronta ${i + 1}`}
-            selectionColor={colors.primary}
-          />
-          <Text style={type.meta}>{t.length}/24</Text>
-        </View>
+        <TextField
+          key={i}
+          label={`Mensagem pronta ${i + 1}`}
+          value={t}
+          onChangeText={(v) => setTexts((prev) => prev.map((x, j) => (j === i ? v : x)))}
+          maxLength={24}
+          error={t.trim().length < 2 ? 'Escreva pelo menos 2 letras.' : null}
+          style={{ marginBottom: 10 }}
+        />
       ))}
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
         <Button variant="ghost" title="Padrão" onPress={() => setTexts(QUICK_DEFAULTS)} style={{ flex: 1 }} />
-        <Button title="Salvar" onPress={save} loading={saving} disabled={!dirty} style={{ flex: 1 }} />
+        <Button title="Salvar" onPress={save} loading={saving} disabled={!dirty || !valid} style={{ flex: 1 }} />
       </View>
     </View>
   );
@@ -466,7 +464,7 @@ export function GroupTab({ groupId }) {
         <View style={styles.staleBanner} accessibilityLiveRegion="polite">
           <Ionicons name="time-outline" size={18} color={colors.warning} />
           <Text style={[type.small, { flex: 1, color: colors.text }]}>
-            Sua posição é de {timeShort(me.updatedAt)}: as distâncias são aproximadas.
+            Sua última posição é de {timeShort(me.updatedAt)} atrás: as distâncias são aproximadas.
           </Text>
           <Pressable
             onPress={sendNow}
@@ -506,13 +504,13 @@ export function GroupTab({ groupId }) {
                 <View style={styles.memberMeta}>
                   {stale ? <Ionicons name="time-outline" size={14} color={colors.warning} /> : null}
                   <Text style={[type.data, stale && { color: colors.warning }]}>
-                    {stale ? `Posição de ${timeShort(m.updatedAt)}` : `±${m.accuracy} m · ${timeShort(m.updatedAt)}`}
+                    {stale ? `Última posição há ${timeShort(m.updatedAt)}` : `±${m.accuracy} m · há ${timeShort(m.updatedAt)}`}
                   </Text>
                 </View>
               </View>
               <View style={{ alignItems: 'flex-end', gap: 6 }}>
                 <Text style={[styles.dist, (stale || myStale) && dist !== null && styles.distOld]}>
-                  {dist !== null ? `${stale || myStale ? '~' : ''}${formatDistance(dist)}` : m.isMe ? 'Você' : '—'}
+                  {dist !== null ? `${stale || myStale ? '~' : ''}${formatDistance(dist)}` : m.isMe ? '' : '—'}
                   {dist !== null ? <Text style={styles.bearing}>  {bearing(me, m)}</Text> : null}
                 </Text>
                 {m.isMe ? null : <Pressable

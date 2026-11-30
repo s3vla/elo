@@ -16,7 +16,7 @@ const ToastContext = createContext({ show: () => {} });
 const kinds = () => ({
   success: { tag: 'OK', color: colors.signal, icon: 'checkmark-circle' },
   tx: { tag: 'Enviado pelo rádio', color: colors.signal, icon: 'radio' },
-  check: { tag: 'VERIFIQUE', color: colors.danger, icon: 'alert-circle' },
+  check: { tag: 'VERIFIQUE', color: colors.warning, icon: 'alert-circle' }, // orientação, não erro
   error: { tag: 'ERRO', color: colors.danger, icon: 'close-circle' },
   txfail: { tag: 'Não enviou', color: colors.danger, icon: 'close-circle' },
   info: { tag: 'INFO', color: colors.textMuted, icon: 'information-circle' },

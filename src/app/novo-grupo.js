@@ -70,7 +70,7 @@ export default function NewGroupScreen() {
         contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 32 }]}
         keyboardShouldPersistTaps="handled"
       >
-        <SheetHeader title={tab === 'join' ? 'Entrar' : 'Novo grupo'} onClose={close} />
+        <SheetHeader title="Novo grupo" onClose={close} />
         <Tabs
           tabs={[{ key: 'create', label: 'Criar' }, { key: 'join', label: 'Entrar' }]}
           value={tab}
@@ -171,8 +171,9 @@ function CreateForm({ radio, radioBlock, onDone }) {
     setServerError(null);
     try {
       const group = await groupsApi.create(toGroupPayload(values));
-      toast.show(`"${group.name}" criado. Convite: ${group.inviteCode}`);
-      onDone();
+      // Sem aviso no topo (cobriria o cabeçalho do chat): o painel do convite confirma a criação.
+      // Vai direto ao chat do grupo novo com o convite aberto para compartilhar
+      router.replace(`/chat/${group.id}?convite=1`);
     } catch (e) {
       setServerError(e.message);
       toast.show('O grupo não foi criado.', 'error');
@@ -234,7 +235,7 @@ function CreateForm({ radio, radioBlock, onDone }) {
       <Section n="B" title="Logística">
         <View style={styles.twoCols}>
           <TextField
-            style={{ flex: 1, marginBottom: 8 }} label="Saída" required placeholder="DD/MM/AAAA"
+            style={{ flex: 1, marginBottom: 10 }} label="Saída" required placeholder="DD/MM/AAAA"
             keyboardType="number-pad" {...field('departureDate', { mask: maskDate })}
           />
           <View style={styles.dateChips}>
@@ -318,7 +319,7 @@ function JoinForm({ radio, radioBlock, onDone }) {
     try {
       const group = await groupsApi.joinByInvite(code);
       toast.show(`Você entrou em "${group.name}".`);
-      onDone();
+      router.replace(`/chat/${group.id}`);
     } catch (e) {
       if (e.isConnectionError) toast.show(e.message, 'error');
       else { setError(e.message); haptic.error(); }
