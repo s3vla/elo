@@ -65,6 +65,7 @@ export default function GroupsScreen() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
   const [searchFocused, setSearchFocused] = useState(false);
+  const [rowMenu, setRowMenu] = useState(null); // id do grupo com ações abertas
 
   const load = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setStatus('loading');
@@ -128,8 +129,22 @@ export default function GroupsScreen() {
       if (filter === 'active') return st !== 'idle';
       if (filter === 'idle') return st === 'idle';
       return true;
-    });
+    }).sort((x, y) => (!!y.pinned - !!x.pinned)); // fixados primeiro (ordem estável)
   }, [groups, search, filter]);
+
+  const togglePin = async (group) => {
+    haptic.tap();
+    setRowMenu(null);
+    const pinned = !group.pinned;
+    setGroups((prev) => prev.map((g) => (g.id === group.id ? { ...g, pinned } : g)));
+    try {
+      await groupsApi.setPinned(group.id, pinned);
+      toast.show(pinned ? `"${group.name}" fixado no topo.` : `"${group.name}" desafixado.`);
+    } catch (e) {
+      setGroups((prev) => prev.map((g) => (g.id === group.id ? { ...g, pinned: !pinned } : g)));
+      toast.show(e.message, 'error');
+    }
+  };
 
   const now = new Date();
   const header = (
@@ -249,19 +264,41 @@ export default function GroupsScreen() {
         >
           <Image source={images[item.image] ?? images.thumb1} style={styles.thumb} accessibilityIgnoresInvertColors />
           <View style={{ flex: 1 }}>
-            <Text style={styles.rowTitle} numberOfLines={1}>{item.name}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              {item.pinned ? <Ionicons name="pin" size={14} color={colors.textMuted} accessibilityLabel="Fixado" /> : null}
+              <Text style={[styles.rowTitle, { flexShrink: 1 }]} numberOfLines={1}>{item.name}</Text>
+            </View>
             <Text style={styles.rowMeta} numberOfLines={1}>
-              {item.members}/{item.maxMembers ?? '—'}{dep ? ` · ${dep}` : ''}
+              {item.members}/{item.maxMembers ?? '—'} membros{dep ? ` · ${dep}` : ''}
             </Text>
-          </View>
-          <View style={styles.rowRight}>
             <View style={styles.statusRow}>
               <StatusMark status={st} />
               <Text style={styles.statusText}>{STATUS_TEXT[st]}</Text>
+              <Text style={styles.rowTime}>· {deleting ? 'apagando…' : timeShort(item.lastActivity)}</Text>
             </View>
-            <Text style={styles.rowTime}>{deleting ? 'apagando…' : timeShort(item.lastActivity)}</Text>
           </View>
         </Pressable>
+        <Pressable
+          onPress={() => { haptic.tap(); setRowMenu((v) => (v === item.id ? null : item.id)); }}
+          style={({ pressed }) => [styles.rowMore, pressed && { opacity: 0.6 }]}
+          accessibilityRole="button"
+          accessibilityLabel={`Ações de ${item.name}`}
+          accessibilityState={{ expanded: rowMenu === item.id }}
+        >
+          <Ionicons name="ellipsis-vertical" size={18} color={colors.textMuted} />
+        </Pressable>
+        {rowMenu === item.id ? (
+          <View style={styles.rowActions}>
+            <Pressable onPress={() => togglePin(item)} style={({ pressed }) => [styles.rowAction, pressed && { opacity: 0.7 }]} accessibilityRole="button">
+              <Ionicons name={item.pinned ? 'pin' : 'pin-outline'} size={16} color={colors.text} />
+              <Text style={styles.rowActionText}>{item.pinned ? 'Desafixar' : 'Fixar no topo'}</Text>
+            </Pressable>
+            <Pressable onPress={() => { setRowMenu(null); onDelete(item); }} style={({ pressed }) => [styles.rowAction, pressed && { opacity: 0.7 }]} accessibilityRole="button">
+              <Ionicons name="trash-outline" size={16} color={colors.danger} />
+              <Text style={[styles.rowActionText, { color: colors.danger }]}>Excluir</Text>
+            </Pressable>
+          </View>
+        ) : null}
       </View>
     );
   };
@@ -348,16 +385,20 @@ const styles = themed((colors) => ({
   segCount: { ...type.meta, color: colors.textFaint },
   sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 20, marginBottom: 10 },
   row: {
-    flexDirection: 'row', alignItems: 'stretch', marginHorizontal: 24, marginBottom: 10, borderRadius: radius.md,
+    flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', marginHorizontal: 24, marginBottom: 10, borderRadius: radius.md,
     backgroundColor: colors.surfaceGlass, borderWidth: 1, borderColor: colors.line, overflow: 'hidden',
   },
-  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingLeft: 12, paddingRight: 14 },
+  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingLeft: 12, paddingRight: 4 },
+  rowMore: { width: 40, alignItems: 'center', justifyContent: 'center' },
+  rowActions: { width: '100%', flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.line },
+  rowAction: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48 },
+  rowActionText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.text },
   dock: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 24, paddingTop: 28 },
   thumb: { width: 54, height: 54, borderRadius: 10, marginRight: 12 },
   rowTitle: { fontFamily: fonts.bodySemi, color: colors.text, fontSize: 16 },
   rowMeta: { ...type.meta, marginTop: 5, letterSpacing: 0 },
   rowRight: { alignItems: 'flex-end', justifyContent: 'space-between', alignSelf: 'stretch', paddingVertical: 4, marginLeft: 10 },
-  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
   statusText: { ...type.meta, color: colors.text },
   searchFocus: { borderColor: colors.focus, borderWidth: 2, paddingHorizontal: 13 },
   clearBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -12 },

@@ -70,7 +70,7 @@ export default function NewGroupScreen() {
         contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 32 }]}
         keyboardShouldPersistTaps="handled"
       >
-        <SheetHeader title={tab === 'join' ? 'Entrar em grupo' : 'Novo grupo'} onClose={close} />
+        <SheetHeader title={tab === 'join' ? 'Entrar' : 'Novo grupo'} onClose={close} />
         <Tabs
           tabs={[{ key: 'create', label: 'Criar' }, { key: 'join', label: 'Entrar' }]}
           value={tab}

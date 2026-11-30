@@ -401,6 +401,10 @@ export function GroupTab({ groupId }) {
 
   const me = members.find((m) => m.isMe);
   const on = profile.shareLocation;
+  const ageMin = (m) => (Date.now() - new Date(m.updatedAt).getTime()) / 60000;
+  const myStale = me ? ageMin(me) > 5 : false;
+  // Posições mais recentes primeiro; você por último (já sabe onde está)
+  const sorted = [...members].sort((x, y) => (x.isMe - y.isMe) || (new Date(y.updatedAt) - new Date(x.updatedAt)));
 
   return (
     <View>
@@ -408,6 +412,69 @@ export function GroupTab({ groupId }) {
         <Text style={type.h3} numberOfLines={1}>{group?.name}</Text>
         <Text style={type.data} numberOfLines={1}>{group?.destination}</Text>
       </View>
+      {myStale ? (
+        <View style={styles.staleBanner} accessibilityLiveRegion="polite">
+          <Ionicons name="time-outline" size={18} color={colors.warning} />
+          <Text style={[type.small, { flex: 1, color: colors.text }]}>
+            Sua posição é de {timeShort(me.updatedAt)}: as distâncias são aproximadas. Transmita sua posição para atualizar.
+          </Text>
+        </View>
+      ) : null}
+      <View style={styles.labelRow}>
+        <Text style={styles.label}>
+          {members.length} de {group?.members ?? members.length} compartilhando posição
+        </Text>
+      </View>
+      {group && members.length < group.members ? (
+        <Text style={[type.small, { marginTop: -4, marginBottom: 12 }]}>
+          Os outros {group.members - members.length} membros não estão compartilhando posição agora.
+        </Text>
+      ) : null}
+      {members.length === 0 ? <EmptyView text="Ninguém deste grupo está compartilhando posição." /> : null}
+      <View style={members.length ? styles.list : null}>
+        {sorted.map((m, i) => {
+          const minutes = (Date.now() - new Date(m.updatedAt).getTime()) / 60000;
+          const stale = minutes > 5;
+          const dist = me && !m.isMe ? distanceMeters(me, m) : null;
+          return (
+            <View key={m.id} style={[styles.memberRow, i > 0 && styles.listRowBorder]}>
+              <Avatar name={m.name} size={42} status={stale ? colors.warning : colors.signal} />
+              <View style={{ flex: 1, marginLeft: 12 }}>
+                <Text style={styles.rowTitle}>
+                  {m.name}{m.isMe ? <Text style={styles.you}>  você</Text> : null}
+                </Text>
+                <View style={styles.memberMeta}>
+                  {stale ? <Ionicons name="time-outline" size={14} color={colors.warning} /> : null}
+                  <Text style={[type.data, stale && { color: colors.warning }]}>
+                    {stale ? `Posição de ${timeShort(m.updatedAt)}` : `±${m.accuracy} m · ${timeShort(m.updatedAt)}`}
+                  </Text>
+                </View>
+              </View>
+              <View style={{ alignItems: 'flex-end', gap: 6 }}>
+                <Text style={[styles.dist, (stale || myStale) && dist !== null && styles.distOld]}>
+                  {dist !== null ? `${stale || myStale ? '~' : ''}${formatDistance(dist)}` : m.isMe ? 'Você' : '—'}
+                  {dist !== null ? <Text style={styles.bearing}>  {bearing(me, m)}</Text> : null}
+                </Text>
+                {m.isMe ? null : <Pressable
+                  style={({ pressed }) => [styles.mapBtn, pressed && { backgroundColor: colors.primarySoft }]}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Copiar coordenadas de ${m.name}`}
+                  onPress={async () => {
+                    await Clipboard.setStringAsync(`${m.lat}, ${m.lng}`);
+                    haptic.tap();
+                    toast.show(`Coordenadas de ${m.name} copiadas.`);
+                  }}
+                >
+                  <Ionicons name="copy-outline" size={16} color={colors.primary} />
+                  <Text style={styles.mapText}>Copiar</Text>
+                </Pressable>}
+              </View>
+            </View>
+          );
+        })}
+      </View>
+
+      <Text style={[styles.label, { marginTop: 32 }]}>Minha posição</Text>
       <View style={styles.toggleCard}>
         <View style={{ flex: 1, paddingRight: 12 }}>
           <Text style={styles.rowTitle}>Compartilhar minha posição</Text>
@@ -447,67 +514,15 @@ export function GroupTab({ groupId }) {
       <Text style={styles.hint}>Intervalos curtos gastam mais bateria do rádio.</Text>
 
       <Button
+        variant="ghost"
         title="Transmitir posição agora"
         onPress={sendNow}
         loading={sending}
         disabled={!on}
-        icon={<Ionicons name="navigate" size={18} color={on ? colors.onPrimary : colors.textFaint} />}
-        style={{ marginTop: 20 }}
+        icon={<Ionicons name="navigate" size={18} color={on ? colors.primary : colors.textFaint} />}
+        style={{ marginTop: 16 }}
       />
 
-      <View style={[styles.labelRow, { marginTop: 32 }]}>
-        <Text style={styles.label}>
-          {members.length} de {group?.members ?? members.length} compartilhando posição
-        </Text>
-      </View>
-      {group && members.length < group.members ? (
-        <Text style={[type.small, { marginTop: -4, marginBottom: 12 }]}>
-          Os outros {group.members - members.length} membros não estão compartilhando posição agora.
-        </Text>
-      ) : null}
-      {members.length === 0 ? <EmptyView text="Ninguém deste grupo está compartilhando posição." /> : null}
-      <View style={members.length ? styles.list : null}>
-        {members.map((m, i) => {
-          const minutes = (Date.now() - new Date(m.updatedAt).getTime()) / 60000;
-          const stale = minutes > 5;
-          const dist = me && !m.isMe ? distanceMeters(me, m) : null;
-          return (
-            <View key={m.id} style={[styles.memberRow, i > 0 && styles.listRowBorder]}>
-              <Avatar name={m.name} size={42} status={stale ? colors.warning : colors.signal} />
-              <View style={{ flex: 1, marginLeft: 12 }}>
-                <Text style={styles.rowTitle}>
-                  {m.name}{m.isMe ? <Text style={styles.you}>  você</Text> : null}
-                </Text>
-                <View style={styles.memberMeta}>
-                  {stale ? <Ionicons name="time-outline" size={14} color={colors.warning} /> : null}
-                  <Text style={[type.data, stale && { color: colors.warning }]}>
-                    {stale ? `Posição de ${timeShort(m.updatedAt)}` : `±${m.accuracy} m · ${timeShort(m.updatedAt)}`}
-                  </Text>
-                </View>
-              </View>
-              <View style={{ alignItems: 'flex-end', gap: 6 }}>
-                <Text style={styles.dist}>
-                  {dist !== null ? formatDistance(dist) : m.isMe ? 'Aqui' : '—'}
-                  {dist !== null ? <Text style={styles.bearing}>  {bearing(me, m)}</Text> : null}
-                </Text>
-                <Pressable
-                  style={({ pressed }) => [styles.mapBtn, pressed && { backgroundColor: colors.primarySoft }]}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Copiar coordenadas de ${m.name}`}
-                  onPress={async () => {
-                    await Clipboard.setStringAsync(`${m.lat}, ${m.lng}`);
-                    haptic.tap();
-                    toast.show(`Coordenadas de ${m.name} copiadas.`);
-                  }}
-                >
-                  <Ionicons name="copy-outline" size={16} color={colors.primary} />
-                  <Text style={styles.mapText}>Copiar</Text>
-                </Pressable>
-              </View>
-            </View>
-          );
-        })}
-      </View>
     </View>
   );
 }
@@ -561,6 +576,11 @@ const styles = themed((colors) => ({
   listRowBorder: { borderTopWidth: 1, borderTopColor: colors.line },
   rowTitle: { fontFamily: fonts.bodySemi, color: colors.text, fontSize: 15, marginBottom: 2 },
   groupHead: { marginBottom: 16, gap: 2 },
+  staleBanner: {
+    flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, marginBottom: 14,
+    borderRadius: radius.md, borderWidth: 1, borderColor: colors.warning,
+  },
+  distOld: { color: colors.textMuted },
   toggleCard: {
     flexDirection: 'row', alignItems: 'center', padding: 16, borderRadius: radius.md,
     borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface,

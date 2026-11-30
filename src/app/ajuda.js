@@ -39,8 +39,8 @@ const TOPICS = [
   },
   {
     icon: 'trash-outline',
-    title: 'Excluir um grupo',
-    text: 'Segure o grupo na lista ou abra o menu "…" dentro do chat. O app sempre pede confirmação, porque o grupo some para todos.',
+    title: 'Fixar ou excluir um grupo',
+    text: 'Toque no ⋮ ao lado do grupo (ali também dá para fixar no topo), segure o grupo na lista ou use o menu "…" do chat. O app sempre pede confirmação, porque o grupo some para todos.',
   },
 ];
 

@@ -54,9 +54,9 @@ export default function WelcomeScreen() {
         <View style={styles.specs}>
           <Spec value="~10 km" label="alcance" />
           <View style={styles.specDivider} />
-          <Spec value="Sem" label="internet" />
+          <Spec value="Offline" label="sem internet" />
           <View style={styles.specDivider} />
-          <Spec value="~200" label="letras por msg" />
+          <Spec value="~200" label="letras" />
         </View>
 
         <Button

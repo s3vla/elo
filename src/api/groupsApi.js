@@ -39,6 +39,7 @@ export const groupsApi = {
 
   // PATCH
   touch: (id) => http.patch(`/groups/${id}`, { lastActivity: new Date().toISOString() }),
+  setPinned: (id, pinned) => http.patch(`/groups/${id}`, { pinned }),
   updateMember: (memberId, data) => http.patch(`/members/${memberId}`, data),
 
   // DELETE

@@ -59,6 +59,14 @@ export default function ChatScreen() {
   const [attachOpen, setAttachOpen] = useState(false);
   const [locating, setLocating] = useState(false);
   const [inputFocused, setInputFocused] = useState(false);
+
+  // Web: Esc fecha o menu "…" e o menu do clipe
+  useEffect(() => {
+    if (Platform.OS !== 'web' || (!menuOpen && !attachOpen)) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') { setMenuOpen(false); setAttachOpen(false); } };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen, attachOpen]);
   const [composerH, setComposerH] = useState(140);
   const near = { bottom: composerH + 8 }; // avisos do chat perto do polegar, acima do compositor
 
@@ -524,6 +532,7 @@ export default function ChatScreen() {
         </View>
 
         {/* Medidor de pacote LoRa */}
+        {text ? (
         <View style={styles.packetRow}>
           <Text style={type.label}>Tamanho</Text>
           <View style={styles.packet}>
@@ -549,6 +558,7 @@ export default function ChatScreen() {
             {overLimit ? `Encurte ~${bytes - MAX_MESSAGE_BYTES} letras` : nearLimit ? 'Quase cheia' : 'Cabe'}
           </Text>
         </View>
+        ) : null}
       </View>
     </KeyboardAvoidingView>
   );
@@ -783,7 +793,7 @@ const styles = themed((colors) => ({
   inputBoxOver: { borderColor: colors.danger, borderWidth: 2, paddingHorizontal: 13 },
   quickRow: { flexDirection: 'row', gap: 10, paddingBottom: 10 },
   quickChip: {
-    flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, minHeight: 58, paddingHorizontal: 4,
+    flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 52, paddingHorizontal: 4,
     borderRadius: radius.md, borderWidth: 1, borderColor: colors.control, backgroundColor: colors.surface,
   },
   quickText: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.text },
