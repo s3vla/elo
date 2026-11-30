@@ -157,7 +157,8 @@ export const type = themed((c) => ({
   small: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: c.textMuted }, // dicas e ajuda
   error: { fontFamily: fonts.bodyMedium, fontSize: 14, lineHeight: 19, color: c.danger }, // erro de campo
   // Instrumento (mono): só leituras, rótulos curtos e metadados. Piso de 12 px.
-  label: { fontFamily: fonts.monoMedium, fontSize: 12, letterSpacing: 1.2, color: c.textMuted, textTransform: 'uppercase' },
+  // Rótulo de seção/campo: sans, sem caixa alta (o mono fica reservado para leituras e dados)
+  label: { fontFamily: fonts.bodySemi, fontSize: 13, letterSpacing: 0.2, color: c.textMuted },
   data: { fontFamily: fonts.mono, fontSize: 13, letterSpacing: 0.2, color: c.textMuted },
   meta: { fontFamily: fonts.mono, fontSize: 13, letterSpacing: 0.2, color: c.textMuted }, // horários, contagens
 }), { sheet: false });

@@ -31,16 +31,14 @@ const FILTERS = [
   { key: 'idle', label: 'Silêncio' },
 ];
 // Estado do grupo: cor + forma + rótulo, para não depender só da cor
-const WEEKDAYS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
-const MONTHS = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
 
 function departureLabel(date) {
   const d = daysUntil(date);
   if (d === null) return null;
-  if (d < 0) return 'EM CAMPO';
-  if (d === 0) return 'SAI HOJE';
-  if (d === 1) return 'SAI AMANHÃ';
-  return `SAI EM ${d} D`;
+  if (d < 0) return 'em campo';
+  if (d === 0) return 'sai hoje';
+  if (d === 1) return 'sai amanhã';
+  return `sai em ${d} dias`;
 }
 
 export default function GroupsScreen() {
@@ -161,14 +159,11 @@ export default function GroupsScreen() {
     }
   };
 
-  const now = new Date();
   const header = (
     <View>
       <View style={[styles.hero, { paddingTop: insets.top + 12 }]}>
         <View style={styles.topBar}>
-          <Text style={type.data}>
-            {WEEKDAYS[now.getDay()]} · {String(now.getDate()).padStart(2, '0')} {MONTHS[now.getMonth()]}
-          </Text>
+          <Text style={styles.title} accessibilityRole="header">Grupos</Text>
           <View style={styles.topActions}>
             <Pressable
               onPress={toggleTheme}
@@ -191,7 +186,7 @@ export default function GroupsScreen() {
             <Pressable
               onPress={() => router.push('/configuracoes')}
               accessibilityRole="button"
-              accessibilityLabel="Configurações"
+              accessibilityLabel="Ajustes"
               style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.6 }]}
             >
               <Ionicons name="settings-outline" size={20} color={colors.text} />
@@ -199,7 +194,6 @@ export default function GroupsScreen() {
             </Pressable>
           </View>
         </View>
-        <Text style={styles.title} accessibilityRole="header">Grupos</Text>
       </View>
 
       <View style={styles.pad}>
@@ -284,9 +278,12 @@ export default function GroupsScreen() {
               {item.pinned ? <Ionicons name="pin" size={14} color={colors.textMuted} accessibilityLabel="Fixado" /> : null}
               <Text style={[styles.rowTitle, { flexShrink: 1 }]} numberOfLines={1}>{item.name}</Text>
             </View>
-            <Text style={styles.rowMeta} numberOfLines={1}>
-              {item.members}/{item.maxMembers ?? '—'} membros{dep ? ` · ${dep}` : ''}
-            </Text>
+            <View style={styles.metaRow} accessibilityLabel={`${item.members} de ${item.maxMembers ?? '—'} membros${dep ? `, ${dep}` : ''}`}>
+              <Ionicons name="people-outline" size={14} color={colors.textMuted} />
+              <Text style={[styles.rowMeta, { marginTop: 0, flexShrink: 1 }]} numberOfLines={1}>
+                {item.members}/{item.maxMembers ?? '—'}{dep ? ` · ${dep}` : ''}
+              </Text>
+            </View>
             <View style={styles.statusRow}>
               <StatusMark status={st} />
               <Text style={styles.statusText}>{STATUS_TEXT[st]}</Text>
@@ -379,7 +376,7 @@ const styles = themed((colors) => ({
     minWidth: 56, height: 56, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 6,
     backgroundColor: colors.surfaceGlass, borderWidth: 1, borderColor: colors.control,
   },
-  title: { ...type.h1, marginTop: 2 },
+  title: { ...type.h1 },
   pad: { paddingHorizontal: 24 },
   search: {
     flexDirection: 'row', alignItems: 'center', gap: 10, height: 48,
@@ -414,6 +411,7 @@ const styles = themed((colors) => ({
   rowTitle: { fontFamily: fonts.bodySemi, color: colors.text, fontSize: 16 },
   rowMeta: { ...type.meta, marginTop: 5, letterSpacing: 0 },
   rowRight: { alignItems: 'flex-end', justifyContent: 'space-between', alignSelf: 'stretch', paddingVertical: 4, marginLeft: 10 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 5 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
   statusText: { ...type.meta, color: colors.text },
   searchFocus: { borderColor: colors.focus, borderWidth: 2, paddingHorizontal: 13 },

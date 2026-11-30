@@ -68,6 +68,7 @@ function DeviceTab() {
   const [error, setError] = useState(null);
   const [scanning, setScanning] = useState(false);
   const [busyRadio, setBusyRadio] = useState(null);
+  const [tech, setTech] = useState(false);
 
   const load = useCallback(async () => {
     setStatus('loading');
@@ -209,14 +210,29 @@ function DeviceTab() {
               {connected ? 'Conectado' : 'Desconectado'}
             </Text>
           </View>
-          <Text style={type.data}>Bluetooth</Text>
+          <Text style={type.small}>Pelo Bluetooth</Text>
         </View>
         <Text style={styles.instName}>{connected ? connected.name : '— — —'}</Text>
         <View style={styles.instGrid}>
           <Cell label="Sinal" value={connected ? sig.title : '—'} />
-          <Cell label="Potência" value={connected ? `${sig.dbm} dBm` : '—'} />
-          <Cell label="Canal" value={connected ? RADIO_FREQ : '—'} />
+          <Cell label="Alcance" value={connected ? (sig.level >= 3 ? 'Bom' : sig.level === 2 ? 'Médio' : 'Curto') : '—'} />
         </View>
+        {connected ? (
+          <Pressable
+            onPress={() => setTech((v) => !v)}
+            style={styles.techToggle}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: tech }}
+          >
+            <Ionicons name={tech ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textMuted} />
+            <Text style={type.small}>Detalhes técnicos</Text>
+          </Pressable>
+        ) : null}
+        {connected && tech ? (
+          <Text style={[type.data, { marginTop: 4 }]}>
+            Potência {sig.dbm} dBm · Canal {RADIO_FREQ} · Bluetooth LE
+          </Text>
+        ) : null}
       </View>
       {connected ? (
         <Pressable
@@ -258,7 +274,7 @@ function DeviceTab() {
               <SignalMeter level={s.level} height={18} />
               <View style={{ flex: 1, marginLeft: 14 }}>
                 <Text style={styles.rowTitle}>{r.name}</Text>
-                <Text style={type.data}>Sinal {s.label} · {s.dbm} dBm</Text>
+                <Text style={type.small}>Sinal {s.label}</Text>
               </View>
               {busyRadio === r.id ? (
                 <ActivityIndicator color={colors.primary} />
@@ -615,6 +631,7 @@ const styles = themed((colors) => ({
   instTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   offDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.idle, marginHorizontal: 6 },
   instName: { fontFamily: fonts.display, fontSize: 48, lineHeight: 50, color: colors.text, marginTop: 6 },
+  techToggle: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, marginTop: 4 },
   instGrid: { flexDirection: 'row', marginTop: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.line },
   cellLabel: { ...type.label, color: colors.textFaint, marginBottom: 3 },
   cellValue: { fontFamily: fonts.monoMedium, fontSize: 15, color: colors.text },

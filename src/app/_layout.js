@@ -12,6 +12,7 @@ import { IBMPlexSans_600SemiBold } from '@expo-google-fonts/ibm-plex-sans/600Sem
 import { IBMPlexMono_400Regular } from '@expo-google-fonts/ibm-plex-mono/400Regular';
 import { IBMPlexMono_500Medium } from '@expo-google-fonts/ibm-plex-mono/500Medium';
 import { ToastProvider } from '../components/Toast';
+import ConfirmHost from '../components/ConfirmHost';
 import { deviceApi } from '../api/deviceApi';
 import { colors } from '../theme';
 import { applyTheme, restoreLocalTheme, useThemeName } from '../theme/useTheme';
@@ -72,6 +73,7 @@ export default function RootLayout() {
           <Stack.Screen name="membros/[id]" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="ajuda" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         </Stack>
+        <ConfirmHost />
       </ToastProvider>
     </SafeAreaProvider>
   );

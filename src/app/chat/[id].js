@@ -328,7 +328,7 @@ export default function ChatScreen() {
             <View style={[styles.meta, item.mine && { justifyContent: 'flex-end' }]}>
               {failed ? <Ionicons name="alert-circle" size={13} color={colors.danger} /> : null}
               <Text style={[styles.time, failed && { color: colors.danger }]}>
-                {failed ? 'NÃO ENVIADA · TOQUE P/ REENVIAR' : hourMinute(item.createdAt)}
+                {failed ? 'Não enviada · toque para reenviar' : hourMinute(item.createdAt)}
               </Text>
               {item.mine && !failed ? (
                 item.state === 'sending' ? (
@@ -376,7 +376,7 @@ export default function ChatScreen() {
       <View style={styles.telemetry}>
         {radio ? <LiveDot size={6} /> : <View style={[styles.deadDot]} />}
         <Text style={[type.data, { color: radio ? colors.text : colors.danger }]}>
-          {radio ? radio.name : 'SEM RÁDIO'}
+          {radio ? radio.name : 'Sem rádio'}
         </Text>
         {radio ? (
           <>
@@ -462,7 +462,7 @@ export default function ChatScreen() {
               <View style={styles.attachIcon}><Ionicons name="image-outline" size={20} color={colors.primary} /></View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.menuText}>Foto da galeria</Text>
-                <Text style={type.data}>PRÉVIA COMPRIMIDA</Text>
+                <Text style={type.small}>Prévia leve, para caber no rádio</Text>
               </View>
             </Pressable>
             <View style={styles.menuRule} />
@@ -470,7 +470,7 @@ export default function ChatScreen() {
               <View style={styles.attachIcon}><Ionicons name="locate-outline" size={20} color={colors.primary} /></View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.menuText}>Minha posição</Text>
-                <Text style={type.data}>ÚLTIMA LEITURA DO GPS</Text>
+                <Text style={type.small}>Última leitura do GPS</Text>
               </View>
             </Pressable>
           </View>

@@ -47,7 +47,7 @@ export default function RadioCard({ radio, loading, onPress, variant = 'compact'
         <MaterialCommunityIcons name="access-point-off" size={22} color={colors.primary} />
         <View style={{ flex: 1, marginLeft: 12 }}>
           <Text style={styles.title}>Conecte seu rádio para continuar</Text>
-          <Text style={[type.data, { color: colors.primary, marginTop: 3 }]}>ABRIR CONEXÃO DO RÁDIO →</Text>
+          <Text style={[type.data, { color: colors.primary, marginTop: 3 }]}>Abrir conexão do rádio →</Text>
         </View>
       </Pressable>
     );
