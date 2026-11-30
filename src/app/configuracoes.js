@@ -104,7 +104,7 @@ function DeviceTab() {
     setScanning(true);
     try {
       setRadios(await deviceApi.radios());
-      toast.show('Varredura concluída.', 'info');
+      toast.show('Busca concluída.', 'info');
     } catch (e) {
       toast.show(e.message, 'error');
     } finally {
@@ -147,7 +147,7 @@ function DeviceTab() {
 
   return (
     <View>
-      <Text style={styles.label}>Indicativo · como o grupo te vê</Text>
+      <Text style={styles.label}>Seu nome no grupo</Text>
       <View style={[styles.field, nameError && styles.fieldError]}>
         <TextInput
           value={name}
@@ -184,13 +184,13 @@ function DeviceTab() {
               {connected ? 'Conectado' : 'Desconectado'}
             </Text>
           </View>
-          <Text style={type.data}>BLE</Text>
+          <Text style={type.data}>Bluetooth</Text>
         </View>
         <Text style={styles.instName}>{connected ? connected.name : '— — —'}</Text>
         <View style={styles.instGrid}>
-          <Cell label="RSSI" value={connected ? `${sig.dbm} dBm` : '—'} />
-          <Cell label="FREQ" value={connected ? RADIO_FREQ : '—'} />
-          <Cell label="SF" value={connected ? '9' : '—'} />
+          <Cell label="Sinal" value={connected ? sig.title : '—'} />
+          <Cell label="Potência" value={connected ? `${sig.dbm} dBm` : '—'} />
+          <Cell label="Canal" value={connected ? RADIO_FREQ : '—'} />
         </View>
       </View>
       {connected ? (
@@ -207,7 +207,7 @@ function DeviceTab() {
         <Text style={styles.label}>Rádios por perto · {radios.length}</Text>
         <Pressable onPress={scan} disabled={scanning} hitSlop={10} style={styles.scanBtn} accessibilityLabel="Buscar rádios novamente">
           {scanning ? <ActivityIndicator size="small" color={colors.primary} /> : <Ionicons name="refresh" size={14} color={colors.primary} />}
-          <Text style={styles.scanText}>{scanning ? 'Varrendo' : 'Varrer'}</Text>
+          <Text style={styles.scanText}>{scanning ? 'Procurando' : 'Procurar'}</Text>
         </Pressable>
       </View>
       <View style={styles.list}>
@@ -227,14 +227,14 @@ function DeviceTab() {
               <SignalMeter level={s.level} height={18} />
               <View style={{ flex: 1, marginLeft: 14 }}>
                 <Text style={styles.rowTitle}>{r.name}</Text>
-                <Text style={type.data}>{s.dbm} dBm · sinal {r.signal}</Text>
+                <Text style={type.data}>Sinal {s.label} · {s.dbm} dBm</Text>
               </View>
               {busyRadio === r.id ? (
                 <ActivityIndicator color={colors.primary} />
               ) : r.connected ? (
                 <Text style={[type.label, { color: colors.signal }]}>Em uso</Text>
               ) : (
-                <Text style={[type.label, { color: colors.primary }]}>Parear</Text>
+                <Text style={[type.label, { color: colors.primary }]}>Usar este</Text>
               )}
             </Pressable>
           );
@@ -354,12 +354,12 @@ function GroupTab({ groupId }) {
 
   const sendNow = async () => {
     const meMember = members.find((m) => m.isMe);
-    if (!meMember) { toast.show('Você não está neste grupo.', 'error'); return; }
+    if (!meMember) { toast.show('Você não está neste grupo.', 'check'); return; }
     setSending(true);
     try {
       const updated = await groupsApi.updateMember(meMember.id, { updatedAt: new Date().toISOString(), accuracy: 5 });
       setMembers((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
-      toast.show('Posição transmitida para o grupo.');
+      toast.show('Posição transmitida para o grupo.', 'tx');
     } catch (e) {
       toast.show(e.message, 'error');
     } finally {
@@ -422,7 +422,7 @@ function GroupTab({ groupId }) {
 
       <View style={[styles.labelRow, { marginTop: 32 }]}>
         <Text style={styles.label}>Equipe em campo · {members.length}</Text>
-        <Text style={type.data}>DIST · DIR</Text>
+        <Text style={type.data}>Distância</Text>
       </View>
       {members.length === 0 ? <EmptyView text="Ninguém deste grupo está compartilhando posição." /> : null}
       <View style={members.length ? styles.list : null}>
@@ -448,7 +448,7 @@ function GroupTab({ groupId }) {
                   onPress={() => Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${m.lat},${m.lng}`)}
                 >
                   <Text style={[type.data, { color: colors.primary }]}>
-                    {dist !== null ? `${bearing(me, m)} · ` : ''}MAPA ↗
+                    {dist !== null ? `${bearing(me, m)} · ` : ''}Mapa
                   </Text>
                 </Pressable>
               </View>

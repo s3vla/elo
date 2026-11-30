@@ -8,7 +8,12 @@ const SIGNAL = {
   médio: { level: 2, dbm: -91 },
   fraco: { level: 1, dbm: -112 },
 };
-export const signalInfo = (s) => SIGNAL[s] ?? { level: 0, dbm: null };
+// label = como a pessoa lê o sinal ("forte"); dBm fica para a tela de ajustes
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+export const signalInfo = (s) => {
+  const label = SIGNAL[s] ? s : 'sem leitura';
+  return { level: 0, dbm: null, ...SIGNAL[s], label, title: cap(label) };
+};
 
 export const RADIO_FREQ = '915 MHz';
 

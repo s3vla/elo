@@ -138,7 +138,7 @@ function CreateForm({ radio, radioBlock, onDone }) {
     const invalid = Object.keys(emptyGroupForm).filter((k) => found[k]);
     if (invalid.length) {
       refs.current[invalid[0]]?.focus();
-      toast.show(`${invalid.length} campo${invalid.length > 1 ? 's precisam' : ' precisa'} de ajuste.`, 'error');
+      toast.show(invalid.length > 1 ? `Revise os ${invalid.length} campos destacados.` : 'Revise o campo destacado.', 'check');
       return;
     }
     setSaving(true);
@@ -227,7 +227,12 @@ function CreateForm({ radio, radioBlock, onDone }) {
         </View>
       ) : null}
 
-      <Button title={radio ? 'Criar grupo' : 'Conecte um rádio'} onPress={submit} loading={saving} disabled={!radio} />
+      <Button
+        title={radio ? 'Criar grupo' : 'Conectar rádio'}
+        onPress={radio ? submit : () => router.push('/configuracoes')}
+        loading={saving}
+        variant={radio ? 'primary' : 'ghost'}
+      />
       <Text style={styles.legend}>* obrigatório</Text>
     </View>
   );
@@ -284,7 +289,7 @@ function JoinForm({ radio, radioBlock, onDone }) {
         autoCapitalize="none"
         autoCorrect={false}
         error={error}
-        hint="formato: elo://convite/nome-xxxxx"
+        hint="Formato: elo://convite/nome-do-grupo-a8k2x"
         right={
           <Pressable onPress={paste} style={styles.paste} accessibilityRole="button">
             <Text style={styles.pasteText}>Colar</Text>
@@ -292,7 +297,12 @@ function JoinForm({ radio, radioBlock, onDone }) {
         }
       />
       {radioBlock}
-      <Button title={radio ? 'Entrar no grupo' : 'Conecte um rádio'} onPress={submit} loading={joining} disabled={!radio} />
+      <Button
+        title={radio ? 'Entrar no grupo' : 'Conectar rádio'}
+        onPress={radio ? submit : () => router.push('/configuracoes')}
+        loading={joining}
+        variant={radio ? 'primary' : 'ghost'}
+      />
     </View>
   );
 }

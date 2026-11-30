@@ -38,18 +38,11 @@ export default function WelcomeScreen() {
       />
       <Topo opacity={0.1} color={colors.topo} style={{ top: '45%' }} />
 
-      {/* Faixa de coordenadas, como no visor de um GPS */}
-      <View style={[styles.strip, { top: insets.top + 12 }]}>
-        <Text style={type.data}>29°41′S  51°07′W</Text>
-        <Text style={type.data}>ALT 1.240 m</Text>
-      </View>
-
       <Animated.View style={[styles.logo, { top: insets.top + 70 }, enter(-12)]}>
         <SvgXml xml={LOGO_SVG.replace('fill="white"', `fill="${colors.text}"`)} width={112} height={137} />
       </Animated.View>
 
       <Animated.View style={[styles.content, { paddingBottom: insets.bottom + 20 }, enter(24)]}>
-        <Text style={type.label}>Comunicação fora da área de cobertura</Text>
         <Text style={styles.headline}>
           Conecte seu grupo em qualquer lugar<Text style={{ color: colors.primary }}>.</Text>
         </Text>
@@ -93,7 +86,7 @@ const styles = themed((colors) => ({
   },
   logo: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   content: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 24 },
-  headline: { ...type.hero, marginTop: 10 },
+  headline: { ...type.hero },
   sub: { ...type.body, color: colors.textMuted, marginTop: 14 },
   specs: {
     flexDirection: 'row', alignItems: 'center', marginTop: 24, marginBottom: 24, paddingVertical: 14,

@@ -65,12 +65,9 @@ export default function RadioCard({ radio, loading, onPress, variant = 'compact'
         <View style={styles.heroBottom}>
           <Text style={styles.radioName}>{radio.name}</Text>
           <View style={styles.readouts}>
-            <Readout label="RSSI" value={`${sig.dbm} dBm`} />
-            <Readout label="FREQ" value={RADIO_FREQ} />
-            <View style={{ alignItems: 'flex-end' }}>
-              <Text style={styles.readLabel}>SINAL</Text>
-              <SignalMeter level={sig.level} height={16} />
-            </View>
+            <Readout label="Sinal" value={sig.title} />
+            <Readout label="Canal" value={RADIO_FREQ} />
+            <SignalMeter level={sig.level} height={22} />
           </View>
         </View>
       </Pressable>
@@ -82,7 +79,7 @@ export default function RadioCard({ radio, loading, onPress, variant = 'compact'
       <LiveDot />
       <View style={{ flex: 1, marginLeft: 8 }}>
         <Text style={styles.title}>{radio.name}</Text>
-        <Text style={[type.data, { marginTop: 2 }]}>BLUETOOTH · {sig.dbm} dBm</Text>
+        <Text style={[type.data, { marginTop: 2 }]}>Bluetooth · sinal {sig.label}</Text>
       </View>
       <SignalMeter level={sig.level} height={16} />
     </Pressable>

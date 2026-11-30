@@ -6,14 +6,19 @@ import { colors, fonts, radius, themed } from '../theme';
 import { useThemeName } from '../theme/useTheme';
 import { haptic } from '../utils/field';
 
-// Aviso de resultado das operações, no formato de uma "transmissão" de rádio:
-// TX OK (sucesso) · TX FALHOU (erro) · INFO. Cada tipo tem ícone próprio,
-// então dá para distinguir sem depender da cor.
+// Aviso de resultado das operações. Cada tipo tem etiqueta e ícone próprios,
+// então dá para distinguir sem depender da cor:
+//   success OK · tx TX OK (algo foi transmitido pelo rádio)
+//   check VERIFIQUE (falta algo da pessoa) · error ERRO (a operação falhou)
+//   txfail TX FALHOU (a transmissão pelo rádio falhou) · info INFO
 const ToastContext = createContext({ show: () => {} });
 
 const kinds = () => ({
-  success: { tag: 'TX OK', color: colors.signal, icon: 'checkmark-circle' },
-  error: { tag: 'TX FALHOU', color: colors.danger, icon: 'alert-circle' },
+  success: { tag: 'OK', color: colors.signal, icon: 'checkmark-circle' },
+  tx: { tag: 'TX OK', color: colors.signal, icon: 'radio' },
+  check: { tag: 'VERIFIQUE', color: colors.danger, icon: 'alert-circle' },
+  error: { tag: 'ERRO', color: colors.danger, icon: 'close-circle' },
+  txfail: { tag: 'TX FALHOU', color: colors.danger, icon: 'close-circle' },
   info: { tag: 'INFO', color: colors.textMuted, icon: 'information-circle' },
 });
 
@@ -27,8 +32,8 @@ export function ToastProvider({ children }) {
   const show = useCallback(
     (message, kind = 'success') => {
       clearTimeout(timer.current);
-      if (kind === 'success') haptic.success();
-      if (kind === 'error') haptic.error();
+      if (kind === 'success' || kind === 'tx') haptic.success();
+      if (kind === 'error' || kind === 'txfail' || kind === 'check') haptic.error();
       setToast({ message, kind });
       Animated.spring(anim, { toValue: 1, useNativeDriver: true, friction: 8 }).start();
       timer.current = setTimeout(() => {

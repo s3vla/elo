@@ -18,12 +18,13 @@ import { deviceApi } from '../../api/deviceApi';
 import Avatar from '../../components/Avatar';
 import Topo from '../../components/Topo';
 import { LiveDot } from '../../components/RadioCard';
+import SignalMeter from '../../components/SignalMeter';
 import { ErrorView, LoadingView } from '../../components/StateView';
 import { useToast } from '../../components/Toast';
 import { TOPO_PATH } from '../../assets/topo';
 import { byteLength, MAX_MESSAGE_BYTES, validateMessage } from '../../validation/messageValidator';
 import { hourMinute } from '../../utils/format';
-import { haptic, parseCoordinates, RADIO_FREQ, signalInfo, toDMS } from '../../utils/field';
+import { haptic, parseCoordinates, signalInfo, toDMS } from '../../utils/field';
 import { confirm } from '../../utils/confirm';
 import { colors, fonts, images, radius, type, themed } from '../../theme';
 import { useThemeName } from '../../theme/useTheme';
@@ -81,18 +82,18 @@ export default function ChatScreen() {
       groupsApi.touch(id).catch(() => {});
     } catch (e) {
       setMessages((prev) => prev.map((m) => (m.id === localId ? { ...m, state: 'failed' } : m)));
-      toast.show(`${e.message} Toque na mensagem para reenviar.`, 'error');
+      toast.show(`${e.message} Toque na mensagem para reenviar.`, 'txfail');
     }
   };
 
   const send = () => {
     const msg = validateMessage(text);
     if (msg) {
-      toast.show(msg, 'error');
+      toast.show(msg, 'check');
       return;
     }
     if (!radio) {
-      toast.show('Conecte um rádio para transmitir.', 'error');
+      toast.show('Conecte um rádio para transmitir.', 'check');
       return;
     }
     haptic.tap();
@@ -113,7 +114,7 @@ export default function ChatScreen() {
 
   const openAttach = () => {
     if (!radio) {
-      toast.show('Conecte um rádio para transmitir.', 'error');
+      toast.show('Conecte um rádio para transmitir.', 'check');
       return;
     }
     haptic.tap();
@@ -124,7 +125,7 @@ export default function ChatScreen() {
     setAttachOpen(false);
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
-      toast.show('Permita o acesso às fotos para anexar.', 'error');
+      toast.show('Permita o acesso às fotos para anexar.', 'check');
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -275,10 +276,9 @@ export default function ChatScreen() {
         </Text>
         {radio ? (
           <>
-            <Text style={styles.sep}>/</Text>
-            <Text style={type.data}>{sig.dbm} dBm</Text>
-            <Text style={styles.sep}>/</Text>
-            <Text style={type.data}>{RADIO_FREQ}</Text>
+            <Text style={styles.sep}>·</Text>
+            <SignalMeter level={sig.level} height={12} />
+            <Text style={type.data}>Sinal {sig.label}</Text>
           </>
         ) : null}
         <View style={{ flex: 1 }} />
@@ -403,8 +403,13 @@ export default function ChatScreen() {
             ))}
           </View>
           {overLimit ? <Ionicons name="alert-circle" size={14} color={colors.danger} /> : null}
-          <Text style={[type.meta, overLimit && { color: colors.danger }]}>
-            {String(bytes).padStart(3, '0')}/{MAX_MESSAGE_BYTES} B
+          <Text
+            style={[type.meta, overLimit && { color: colors.danger }]}
+            accessibilityLabel={overLimit
+              ? `Mensagem ${bytes - MAX_MESSAGE_BYTES} bytes acima do limite de ${MAX_MESSAGE_BYTES}. Encurte para enviar.`
+              : `Cabem mais ${MAX_MESSAGE_BYTES - bytes} bytes nesta mensagem.`}
+          >
+            {overLimit ? `${bytes - MAX_MESSAGE_BYTES} B a mais` : `${MAX_MESSAGE_BYTES - bytes} B livres`}
           </Text>
         </View>
       </View>
