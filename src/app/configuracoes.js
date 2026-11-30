@@ -32,7 +32,8 @@ export default function SettingsScreen() {
   useThemeName();
   const params = useLocalSearchParams();
   const insets = useSafeAreaInsets();
-  const [tab, setTab] = useState(params.tab === 'group' ? 'group' : 'device');
+  const groupId = params.groupId ?? null; // a aba Grupo só existe quando se vem de um grupo
+  const [tab, setTab] = useState(params.tab === 'group' && groupId ? 'group' : 'device');
   const close = () => (router.canGoBack() ? router.back() : router.replace('/grupos'));
 
   return (
@@ -40,12 +41,14 @@ export default function SettingsScreen() {
       <Topo opacity={0.08} color={colors.topo} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 32 }}>
         <SheetHeader title="Configurações" onClose={close} />
-        <Tabs
-          tabs={[{ key: 'device', label: 'Dispositivo' }, { key: 'group', label: 'Grupo' }]}
-          value={tab}
-          onChange={setTab}
-        />
-        {tab === 'device' ? <DeviceTab /> : <GroupTab groupId={params.groupId ?? 1} />}
+        {groupId ? (
+          <Tabs
+            tabs={[{ key: 'device', label: 'Dispositivo' }, { key: 'group', label: 'Grupo' }]}
+            value={tab}
+            onChange={setTab}
+          />
+        ) : null}
+        {tab === 'device' ? <DeviceTab /> : <GroupTab groupId={groupId} />}
       </ScrollView>
     </View>
   );
@@ -254,7 +257,7 @@ function DeviceTab() {
               {busyRadio === r.id ? (
                 <ActivityIndicator color={colors.primary} />
               ) : r.connected ? (
-                <Text style={[type.label, { color: colors.signal }]}>Em uso</Text>
+                <Text style={[type.label, { color: colors.signal }]}>Conectado</Text>
               ) : (
                 <Text style={[type.label, { color: colors.primary }]}>Usar este</Text>
               )}
@@ -340,6 +343,7 @@ const longInterval = (s) => (s < 60 ? `${s} segundos` : s === 60 ? '1 minuto' : 
 function GroupTab({ groupId }) {
   const toast = useToast();
   const [profile, setProfile] = useState(null);
+  const [group, setGroup] = useState(null);
   const [members, setMembers] = useState([]);
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState(null);
@@ -348,8 +352,9 @@ function GroupTab({ groupId }) {
   const load = useCallback(async () => {
     setStatus('loading');
     try {
-      const [p, m] = await Promise.all([deviceApi.profile(), groupsApi.members(groupId)]);
+      const [p, m, g] = await Promise.all([deviceApi.profile(), groupsApi.members(groupId), groupsApi.getById(groupId)]);
       setProfile(p);
+      setGroup(g);
       setMembers(m);
       setStatus('ready');
     } catch (e) {
@@ -397,6 +402,10 @@ function GroupTab({ groupId }) {
 
   return (
     <View>
+      <View style={styles.groupHead}>
+        <Text style={type.h3} numberOfLines={1}>{group?.name}</Text>
+        <Text style={type.data} numberOfLines={1}>{group?.destination}</Text>
+      </View>
       <View style={styles.toggleCard}>
         <View style={{ flex: 1, paddingRight: 12 }}>
           <Text style={styles.rowTitle}>Compartilhar minha posição</Text>
@@ -445,7 +454,9 @@ function GroupTab({ groupId }) {
       />
 
       <View style={[styles.labelRow, { marginTop: 32 }]}>
-        <Text style={styles.label}>Equipe em campo · {members.length}</Text>
+        <Text style={styles.label}>
+          {members.length} de {group?.members ?? members.length} compartilhando posição
+        </Text>
         <Text style={type.data}>Distância</Text>
       </View>
       {members.length === 0 ? <EmptyView text="Ninguém deste grupo está compartilhando posição." /> : null}
@@ -461,21 +472,26 @@ function GroupTab({ groupId }) {
                 <Text style={styles.rowTitle}>
                   {m.name}{m.isMe ? <Text style={styles.you}>  você</Text> : null}
                 </Text>
-                <Text style={[type.data, stale && { color: colors.warning }]}>
-                  {stale ? `POSIÇÃO ANTIGA · ${timeShort(m.updatedAt)}` : `±${m.accuracy} m · ${timeShort(m.updatedAt)}`}
-                </Text>
+                <View style={styles.memberMeta}>
+                  {stale ? <Ionicons name="time-outline" size={14} color={colors.warning} /> : null}
+                  <Text style={[type.data, stale && { color: colors.warning }]}>
+                    {stale ? `Posição de ${timeShort(m.updatedAt)}` : `±${m.accuracy} m · ${timeShort(m.updatedAt)}`}
+                  </Text>
+                </View>
               </View>
               <View style={{ alignItems: 'flex-end', gap: 6 }}>
-                <Text style={styles.dist}>{dist !== null ? formatDistance(dist) : '—'}</Text>
+                <Text style={styles.dist}>
+                  {dist !== null ? formatDistance(dist) : '—'}
+                  {dist !== null ? <Text style={styles.bearing}>  {bearing(me, m)}</Text> : null}
+                </Text>
                 <Pressable
-                  style={styles.mapLink}
+                  style={({ pressed }) => [styles.mapBtn, pressed && { backgroundColor: colors.primarySoft }]}
                   accessibilityRole="link"
                   accessibilityLabel={`Ver ${m.name} no mapa`}
                   onPress={() => Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${m.lat},${m.lng}`)}
                 >
-                  <Text style={[type.data, { color: colors.primary }]}>
-                    {dist !== null ? `${bearing(me, m)} · ` : ''}Mapa
-                  </Text>
+                  <Ionicons name="map-outline" size={16} color={colors.primary} />
+                  <Text style={styles.mapText}>Mapa</Text>
                 </Pressable>
               </View>
             </View>
@@ -522,12 +538,19 @@ const styles = themed((colors) => ({
   scanBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingLeft: 12, marginTop: -12, marginBottom: -2 },
   disconnect: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, marginTop: 6 },
   disconnectText: { ...type.label, color: colors.textMuted },
-  mapLink: { minHeight: 32, justifyContent: 'center', paddingLeft: 8 },
+  mapBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 12,
+    borderRadius: radius.sm, borderWidth: 1, borderColor: colors.primaryLine,
+  },
+  mapText: { ...type.label, color: colors.primary },
+  memberMeta: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  bearing: { fontFamily: fonts.mono, fontSize: 13, color: colors.textMuted },
   scanText: { ...type.label, color: colors.primary },
   list: { borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, overflow: 'hidden' },
   listRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 14 },
   listRowBorder: { borderTopWidth: 1, borderTopColor: colors.line },
   rowTitle: { fontFamily: fonts.bodySemi, color: colors.text, fontSize: 15, marginBottom: 2 },
+  groupHead: { marginBottom: 16, gap: 2 },
   toggleCard: {
     flexDirection: 'row', alignItems: 'center', padding: 16, borderRadius: radius.md,
     borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface,

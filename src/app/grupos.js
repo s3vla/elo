@@ -124,7 +124,7 @@ export default function GroupsScreen() {
   const now = new Date();
   const header = (
     <View>
-      <View style={[styles.hero, { paddingTop: insets.top + 8 }]}>
+      <View style={[styles.hero, { paddingTop: insets.top + 12 }]}>
         <View style={styles.topBar}>
           <Text style={type.data}>
             {WEEKDAYS[now.getDay()]} · {String(now.getDate()).padStart(2, '0')} {MONTHS[now.getMonth()]}
@@ -144,7 +144,6 @@ export default function GroupsScreen() {
       <View style={styles.pad}>
         {status !== 'error' ? (
           <RadioCard
-            variant="hero"
             radio={radio}
             loading={status === 'loading'}
             onPress={() => router.push('/configuracoes')}
@@ -203,32 +202,28 @@ export default function GroupsScreen() {
           style={({ pressed }) => [styles.rowMain, pressed && { opacity: 0.7 }]}
           onPress={() => router.push(`/chat/${item.id}`)}
           onLongPress={() => onDelete(item)}
-          delayLongPress={450}
+          delayLongPress={600}
           disabled={deleting}
           accessibilityRole="button"
           accessibilityLabel={`${item.name}, ${STATUS_LABEL[st]}, ${timeShort(item.lastActivity)}`}
-          accessibilityHint="Abre o chat do grupo"
+          accessibilityHint="Abre o chat do grupo. Segure para excluir."
+          accessibilityActions={[{ name: 'activate' }, { name: 'delete', label: `Excluir ${item.name}` }]}
+          onAccessibilityAction={(e) => {
+            if (e.nativeEvent.actionName === 'delete') onDelete(item);
+            else router.push(`/chat/${item.id}`);
+          }}
         >
           <Image source={images[item.image] ?? images.thumb1} style={styles.thumb} accessibilityIgnoresInvertColors />
           <View style={{ flex: 1 }}>
             <Text style={styles.rowTitle} numberOfLines={1}>{item.name}</Text>
             <Text style={styles.rowMeta} numberOfLines={1}>
-              {item.members}/{item.maxMembers ?? '—'}{dep ? `  ·  ${dep}` : ''}
+              {item.members} de {item.maxMembers ?? '—'}{dep ? `  ·  ${dep}` : ''}
             </Text>
           </View>
           <View style={styles.rowRight}>
             <StatusMark status={st} />
             <Text style={styles.rowTime}>{deleting ? 'apagando…' : timeShort(item.lastActivity)}</Text>
           </View>
-        </Pressable>
-        <Pressable
-          onPress={() => onDelete(item)}
-          disabled={deleting}
-          style={({ pressed }) => [styles.rowDelete, pressed && { backgroundColor: colors.dangerSoft }]}
-          accessibilityRole="button"
-          accessibilityLabel={`Excluir ${item.name}`}
-        >
-          <Ionicons name="trash-outline" size={18} color={colors.textMuted} />
         </Pressable>
       </View>
     );
@@ -286,16 +281,13 @@ function StatusMark({ status }) {
 const styles = themed((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   bgImg: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
-  hero: { minHeight: 290, justifyContent: 'flex-end', paddingHorizontal: 24, paddingBottom: 18 },
-  topBar: {
-    position: 'absolute', top: 0, left: 24, right: 24, flexDirection: 'row',
-    justifyContent: 'space-between', alignItems: 'center', marginTop: 52,
-  },
+  hero: { paddingHorizontal: 24, paddingBottom: 14 },
+  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   iconBtn: {
     width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
     backgroundColor: colors.surfaceGlass, borderWidth: 1, borderColor: colors.control,
   },
-  title: { ...type.h1, fontSize: 64, lineHeight: 62, marginTop: 4 },
+  title: { ...type.h1, marginTop: 2 },
   pad: { paddingHorizontal: 24 },
   search: {
     flexDirection: 'row', alignItems: 'center', gap: 10, height: 48,
@@ -304,7 +296,7 @@ const styles = themed((colors) => ({
   },
   searchInput: { flex: 1, alignSelf: 'stretch', color: colors.text, fontSize: 16, fontFamily: fonts.body, outlineStyle: 'none' },
   segment: {
-    flexDirection: 'row', marginTop: 12, padding: 3, borderRadius: radius.md,
+    flexDirection: 'row', marginTop: 10, padding: 3, borderRadius: radius.md,
     backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line,
   },
   segItem: {
@@ -315,15 +307,12 @@ const styles = themed((colors) => ({
   segText: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.textMuted },
   segTextOn: { color: colors.text },
   segCount: { ...type.meta, color: colors.textFaint },
-  sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 26, marginBottom: 12 },
+  sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 20, marginBottom: 10 },
   row: {
     flexDirection: 'row', alignItems: 'stretch', marginHorizontal: 24, marginBottom: 10, borderRadius: radius.md,
     backgroundColor: colors.surfaceGlass, borderWidth: 1, borderColor: colors.line, overflow: 'hidden',
   },
-  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingLeft: 12, paddingRight: 8 },
-  rowDelete: {
-    width: 48, alignItems: 'center', justifyContent: 'center', borderLeftWidth: 1, borderLeftColor: colors.line,
-  },
+  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingLeft: 12, paddingRight: 14 },
   dock: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 24, paddingTop: 28 },
   thumb: { width: 54, height: 54, borderRadius: 10, marginRight: 12 },
   rowTitle: { fontFamily: fonts.bodySemi, color: colors.text, fontSize: 16 },

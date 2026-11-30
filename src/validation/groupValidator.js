@@ -62,10 +62,10 @@ export function validateField(field, values) {
     }
 
     case 'maxMembers': {
-      if (!v) return 'Informe o máximo de membros.';
+      if (!v) return `Informe as vagas (${L.membersMin} a ${L.membersMax}).`;
       if (!/^\d+$/.test(v)) return 'Use apenas números inteiros.';
       const n = Number(v);
-      if (n < L.membersMin || n > L.membersMax) return `Entre ${L.membersMin} e ${L.membersMax} membros.`;
+      if (n < L.membersMin || n > L.membersMax) return `As vagas vão de ${L.membersMin} a ${L.membersMax}.`;
       return null;
     }
 

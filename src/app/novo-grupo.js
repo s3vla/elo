@@ -181,20 +181,31 @@ function CreateForm({ radio, radioBlock, onDone }) {
 
   return (
     <View>
+      {invalidCount > 0 && Object.values(errors).some(Boolean) ? (
+        <View style={styles.serverError} accessibilityLiveRegion="polite">
+          <Ionicons name="alert-circle" size={16} color={colors.danger} />
+          <Text style={styles.serverErrorText}>
+            {Object.values(errors).filter(Boolean).length > 1
+              ? `Revise os ${Object.values(errors).filter(Boolean).length} campos destacados abaixo.`
+              : 'Revise o campo destacado abaixo.'}
+          </Text>
+        </View>
+      ) : null}
+
       <Section n="A" title="Expedição">
         <TextField
-          label="Nome do grupo" required placeholder="Expedição Serra Azul"
+          label="Nome do grupo" required placeholder="Ex.: Expedição Serra Azul"
           maxLength={GROUP_LIMITS.nameMax} returnKeyType="next"
           onSubmitEditing={() => refs.current.destination?.focus()}
           {...field('name')}
         />
         <TextField
-          label="Destino / trilha" required placeholder="Pico da Serra Azul"
+          label="Destino / trilha" required placeholder="Ex.: Pico da Serra Azul"
           returnKeyType="next" onSubmitEditing={() => refs.current.departureDate?.focus()}
           {...field('destination')}
         />
         <TextField
-          label="Notas" placeholder="Roteiro, ponto de encontro, o que levar..."
+          label="Notas" placeholder="Roteiro, ponto de encontro, o que levar"
           multiline maxLength={GROUP_LIMITS.descriptionMax} {...field('description')}
         />
       </Section>
@@ -217,7 +228,7 @@ function CreateForm({ radio, radioBlock, onDone }) {
 
       <Section n="C" title="Segurança">
         <TextField
-          label="Contato de emergência" required placeholder="(51) 99999-9999"
+          label="Contato de emergência" required placeholder="(DDD) número"
           keyboardType="phone-pad" hint="Quem fica na cidade e deve ser avisado se algo der errado."
           {...field('emergencyContact', { mask: maskPhone })}
         />
@@ -225,16 +236,6 @@ function CreateForm({ radio, radioBlock, onDone }) {
 
       {radioBlock}
 
-      {invalidCount > 0 && Object.values(errors).some(Boolean) ? (
-        <View style={styles.serverError} accessibilityLiveRegion="polite">
-          <Ionicons name="alert-circle" size={16} color={colors.danger} />
-          <Text style={styles.serverErrorText}>
-            {Object.values(errors).filter(Boolean).length > 1
-              ? `Revise os ${Object.values(errors).filter(Boolean).length} campos destacados acima.`
-              : 'Revise o campo destacado acima.'}
-          </Text>
-        </View>
-      ) : null}
 
       {serverError ? (
         <View style={styles.serverError}>

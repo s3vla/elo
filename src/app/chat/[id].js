@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Linking, Platform, Pressable,
-  StyleSheet, Text, TextInput, View,
+  ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -31,6 +31,14 @@ import { useThemeName } from '../../theme/useTheme';
 
 const SEGMENTS = 20; // medidor de pacote: 20 segmentos de 10 bytes
 
+// Mensagens de um toque: curtas (cabem folgado no pacote) e fáceis com luva
+const QUICK = [
+  { text: 'OK, entendido.', label: 'OK', icon: 'checkmark' },
+  { text: 'Parado aqui.', label: 'Parado', icon: 'pause' },
+  { text: 'Chegando.', label: 'Chegando', icon: 'walk' },
+  { text: 'Preciso de ajuda!', label: 'Preciso de ajuda', icon: 'alert-circle' },
+];
+
 export default function ChatScreen() {
   useThemeName();
   const { id } = useLocalSearchParams();
@@ -48,6 +56,7 @@ export default function ChatScreen() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [attachOpen, setAttachOpen] = useState(false);
   const [locating, setLocating] = useState(false);
+  const [inputFocused, setInputFocused] = useState(false);
 
   const load = useCallback(async () => {
     setStatus('loading');
@@ -110,6 +119,16 @@ export default function ChatScreen() {
       { id: localId, author: me, mine: true, text: body, ...extra, createdAt: new Date().toISOString(), state: 'sending' },
     ]);
     deliver(localId, body, extra);
+  };
+
+  // Mensagem pronta: mesma validação e transmissão do envio normal
+  const quick = (body) => {
+    if (!radio) {
+      toast.show('Conecte um rádio para transmitir.', 'check');
+      return;
+    }
+    haptic.tap();
+    post(body);
   };
 
   const openAttach = () => {
@@ -348,10 +367,41 @@ export default function ChatScreen() {
             </Pressable>
           </View>
         ) : null}
+        {!attachOpen && !text ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.quickRow}
+            keyboardShouldPersistTaps="handled"
+          >
+            {QUICK.map((q) => (
+              <Pressable
+                key={q.label}
+                onPress={() => quick(q.text)}
+                style={({ pressed }) => [styles.quickChip, pressed && { backgroundColor: colors.primarySoft }]}
+                accessibilityRole="button"
+                accessibilityLabel={`Enviar: ${q.text}`}
+              >
+                <Ionicons name={q.icon} size={16} color={colors.text} />
+                <Text style={styles.quickText}>{q.label}</Text>
+              </Pressable>
+            ))}
+            <Pressable
+              onPress={() => (radio ? sendPosition() : quick(''))}
+              style={({ pressed }) => [styles.quickChip, pressed && { backgroundColor: colors.primarySoft }]}
+              accessibilityRole="button"
+              accessibilityLabel="Enviar minha posição"
+            >
+              <Ionicons name="locate" size={16} color={colors.text} />
+              <Text style={styles.quickText}>Posição</Text>
+            </Pressable>
+          </ScrollView>
+        ) : null}
         <View style={styles.inputRow}>
           <Pressable
             onPress={openAttach}
             disabled={locating}
+            accessibilityRole="button"
             style={({ pressed }) => [styles.attachBtn, attachOpen && styles.attachBtnOn, pressed && { opacity: 0.7 }]}
             accessibilityLabel="Anexar foto ou posição"
           >
@@ -361,8 +411,11 @@ export default function ChatScreen() {
               <Ionicons name={attachOpen ? 'close' : 'attach'} size={22} color={attachOpen ? colors.primary : colors.text} />
             )}
           </Pressable>
-          <View style={[styles.inputBox, overLimit && { borderColor: colors.danger }]}>
+          <View style={[styles.inputBox, inputFocused && styles.inputBoxFocus, overLimit && styles.inputBoxOver]}>
             <TextInput
+              onFocus={() => setInputFocused(true)}
+              onBlur={() => setInputFocused(false)}
+              dataSet={{ noring: '1' }}
               value={text}
               onChangeText={setText}
               placeholder={radio ? 'Mensagem para o grupo' : 'Conecte um rádio para transmitir'}
@@ -396,7 +449,7 @@ export default function ChatScreen() {
                 style={[
                   styles.packetSeg,
                   i >= 16 && styles.packetSegTail, // últimos 40 B: segmentos mais altos marcam a reta final
-                  i < filled && { backgroundColor: overLimit ? colors.danger : i >= 16 ? colors.warning : colors.primary },
+                  i < filled && { backgroundColor: overLimit ? colors.danger : colors.primary },
                   overLimit && styles.packetSegOver,
                 ]}
               />
@@ -527,7 +580,15 @@ const styles = themed((colors) => ({
     flex: 1, minHeight: 46, maxHeight: 110, borderRadius: 14, borderWidth: 1, borderColor: colors.control,
     backgroundColor: colors.surface, paddingHorizontal: 14, justifyContent: 'center',
   },
-  input: { color: colors.text, fontSize: 15, fontFamily: fonts.body, paddingVertical: 11, outlineStyle: 'none' },
+  input: { color: colors.text, fontSize: 16, lineHeight: 21, fontFamily: fonts.body, paddingVertical: 11, outlineStyle: 'none' },
+  inputBoxFocus: { borderColor: colors.focus, borderWidth: 2, paddingHorizontal: 13 },
+  inputBoxOver: { borderColor: colors.danger, borderWidth: 2, paddingHorizontal: 13 },
+  quickRow: { gap: 8, paddingBottom: 10 },
+  quickChip: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14,
+    borderRadius: radius.pill, borderWidth: 1, borderColor: colors.control, backgroundColor: colors.surface,
+  },
+  quickText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.text },
   membersBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingLeft: 10 },
   attachBtn: {
     width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: colors.control,

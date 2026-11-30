@@ -61,7 +61,7 @@ export default function RadioCard({ radio, loading, onPress, variant = 'compact'
         <View style={styles.heroTop}>
           <View style={styles.row}>
             <LiveDot />
-            <Text style={[type.label, { color: colors.signal }]}>Rádio online</Text>
+            <Text style={[type.label, { color: colors.signal }]}>Conectado</Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
         </View>
@@ -82,7 +82,7 @@ export default function RadioCard({ radio, loading, onPress, variant = 'compact'
       <LiveDot />
       <View style={{ flex: 1, marginLeft: 8 }}>
         <Text style={styles.title}>{radio.name}</Text>
-        <Text style={[type.data, { marginTop: 2 }]}>Bluetooth · sinal {sig.label}</Text>
+        <Text style={[type.data, { marginTop: 2 }]}>Conectado · sinal {sig.label}</Text>
       </View>
       <SignalMeter level={sig.level} height={16} />
     </Pressable>

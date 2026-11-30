@@ -12,6 +12,8 @@
 //              matiz E luminosidade, e sempre acompanhado de ícone ou texto.
 //   focus    = contorno claro no escuro / escuro no sol (nada de laranja).
 //   signal / warning / idle = estado; sempre com forma ou texto junto.
+//   warning (atenção) é lavanda/anil: amarelo e oliva viram "laranja" para
+//   quem tem deuteranopia ou protanopia, lavanda não (ΔE ≥ 90 contra primary).
 // Todo texto passa de 4,5:1 sobre bg, surface e surfaceAlt nos dois temas.
 import { StyleSheet } from 'react-native';
 
@@ -38,7 +40,7 @@ const palettes = {
     signal: '#5BD38A',
     signalSoft: 'rgba(91,211,138,0.14)',
     signalLine: 'rgba(91,211,138,0.4)',
-    warning: '#F2B33D',
+    warning: '#C9B8FF',
     danger: '#FF8FB0',
     dangerSoft: 'rgba(255,143,176,0.10)',
     idle: '#7C878F',
@@ -71,7 +73,7 @@ const palettes = {
     signal: '#12703D',
     signalSoft: 'rgba(18,112,61,0.10)',
     signalLine: 'rgba(18,112,61,0.45)',
-    warning: '#875400',
+    warning: '#3D5A99',
     danger: '#A3125E',
     dangerSoft: 'rgba(163,18,94,0.07)',
     idle: '#5F676D',

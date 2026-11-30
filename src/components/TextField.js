@@ -32,8 +32,8 @@ const TextField = forwardRef(function TextField(
         style={[
           styles.box,
           multiline && styles.boxMulti,
-          focused && styles.boxFocus,
           error && styles.boxError,
+          focused && styles.boxFocus, // foco por cima do erro: o fundo e o ícone continuam marcando o erro
         ]}
       >
         {left}
