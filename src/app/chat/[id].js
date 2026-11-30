@@ -12,6 +12,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Path } from 'react-native-svg';
 import * as ImagePicker from 'expo-image-picker';
+import * as Clipboard from 'expo-clipboard';
 import { groupsApi } from '../../api/groupsApi';
 import { messagesApi } from '../../api/messagesApi';
 import { deviceApi } from '../../api/deviceApi';
@@ -27,21 +28,21 @@ import { hourMinute } from '../../utils/format';
 import { haptic, parseCoordinates, signalInfo, toDMS } from '../../utils/field';
 import { confirm } from '../../utils/confirm';
 import { colors, fonts, images, radius, type, themed } from '../../theme';
-import { useThemeName } from '../../theme/useTheme';
+import { applyTheme, useThemeName } from '../../theme/useTheme';
 
 const SEGMENTS = 20; // medidor de pacote: 20 segmentos de 10 bytes
 
 // Mensagens de um toque: curtas (cabem folgado no pacote) e fáceis com luva
 const QUICK = [
   { text: 'OK, entendido.', label: 'OK', icon: 'checkmark' },
-  { text: 'Parado aqui.', label: 'Parado', icon: 'pause' },
+  { text: 'Parado aqui.', label: 'Parado', icon: 'hand-left-outline' },
   { text: 'Chegando.', label: 'Chegando', icon: 'walk' },
 ];
 const SOS_TEXT = 'SOS · Preciso de ajuda!';
 const SOS_HOLD_MS = 1000;
 
 export default function ChatScreen() {
-  useThemeName();
+  const theme = useThemeName();
   const { id } = useLocalSearchParams();
   const insets = useSafeAreaInsets();
   const toast = useToast();
@@ -82,6 +83,15 @@ export default function ChatScreen() {
   }, [id]);
 
   useEffect(() => { load(); }, [load]);
+
+  // Rola até a última mensagem depois que a lista termina de medir (na web o
+  // onContentSizeChange chega antes do layout final e para no meio)
+  useEffect(() => {
+    // scrollToEnd usa a altura estimada da lista; um deslocamento enorme é limitado
+    // ao fim real do conteúdo
+    const t = setTimeout(() => listRef.current?.scrollToOffset({ offset: 1e7, animated: true }), 80);
+    return () => clearTimeout(t);
+  }, [messages.length, status]);
 
   const bytes = byteLength(text);
   const overLimit = bytes > MAX_MESSAGE_BYTES;
@@ -125,24 +135,48 @@ export default function ChatScreen() {
     deliver(localId, body, extra);
   };
 
-  // Mensagem pronta: espera 4 s com "Desfazer" antes de transmitir (toque errado com luva)
-  const quickTimer = useRef(null);
+  // Mensagem pronta: aparece na conversa como "pendente" por 4 s, com Cancelar
+  // na própria bolha (toque errado com luva). Cada uma tem seu tempo; sair do chat
+  // não perde nada: o que estiver pendente é transmitido na hora.
+  const pending = useRef({}); // id -> { timer, body }
+  const meRef = useRef(me);
+  meRef.current = me;
+  const commit = (pid) => {
+    const p = pending.current[pid];
+    if (!p) return;
+    delete pending.current[pid];
+    setMessages((prev) => prev.filter((m) => m.id !== pid));
+    if (p.body === null) sendPosition();
+    else post(p.body);
+  };
+  const cancelPending = (pid) => {
+    clearTimeout(pending.current[pid]?.timer);
+    delete pending.current[pid];
+    setMessages((prev) => prev.filter((m) => m.id !== pid));
+    haptic.tap();
+  };
   const quick = (body, label) => {
     if (!radio) {
-      toast.show('Conecte um rádio para transmitir.', 'check');
+      toast.show('Conecte um rádio para transmitir.', 'check', near);
       return;
     }
     haptic.tap();
-    clearTimeout(quickTimer.current);
-    // body null = mensagem de posição (lê o GPS na hora de transmitir)
-    quickTimer.current = setTimeout(() => (body === null ? sendPosition() : post(body)), 4000);
-    toast.show(`Enviando "${label}" em 4 s.`, 'info', {
-      ...near,
-      duration: 4000,
-      action: { label: 'Desfazer', onPress: () => clearTimeout(quickTimer.current) },
-    });
+    const pid = `pending-${Date.now()}`;
+    pending.current[pid] = { body, timer: setTimeout(() => commit(pid), 4000) };
+    setMessages((prev) => [
+      ...prev,
+      { id: pid, author: me, mine: true, text: body ?? label, state: 'pending', createdAt: new Date().toISOString(), until: Date.now() + 4000 },
+    ]);
   };
-  useEffect(() => () => clearTimeout(quickTimer.current), []);
+  useEffect(() => () => {
+    // Saiu do chat com mensagem pendente: transmite em vez de descartar
+    Object.values(pending.current).forEach((p) => {
+      clearTimeout(p.timer);
+      if (p.body === null) groupsApi.myPosition(id).then((pos) => messagesApi.send(id, meRef.current, positionText(pos))).catch(() => {});
+      else messagesApi.send(id, meRef.current, p.body).catch(() => {});
+    });
+    pending.current = {};
+  }, [id]);
 
   // SOS: sai na hora (já foi preciso segurar 1 s) e manda a posição junto
   const sendSos = () => {
@@ -187,10 +221,8 @@ export default function ChatScreen() {
     setLocating(true);
     try {
       const pos = await groupsApi.myPosition(id);
-      const lat = `${Math.abs(pos.lat).toFixed(4)}° ${pos.lat < 0 ? 'S' : 'N'}`;
-      const lng = `${Math.abs(pos.lng).toFixed(4)}° ${pos.lng < 0 ? 'O' : 'L'}`;
       haptic.tap();
-      post(`Minha posição (±${pos.accuracy ?? '?'} m):\n${lat}, ${lng}`);
+      post(positionText(pos));
     } catch (e) {
       toast.show(e.message, 'error');
     } finally {
@@ -221,7 +253,7 @@ export default function ChatScreen() {
   if (status !== 'ready') {
     return (
       <View style={[styles.root, { paddingTop: insets.top + 16 }]}>
-        <Pressable onPress={back} style={{ paddingHorizontal: 20 }} accessibilityLabel="Voltar">
+        <Pressable onPress={back} style={[styles.backBtn, { marginLeft: 8 }]} accessibilityRole="button" accessibilityLabel="Voltar">
           <Ionicons name="arrow-back" size={26} color={colors.text} />
         </Pressable>
         {status === 'loading' ? <LoadingView text="Sintonizando o canal" /> : <ErrorView error={error} onRetry={load} />}
@@ -236,9 +268,18 @@ export default function ChatScreen() {
     const prev = messages[index - 1];
     const grouped = prev && prev.author === item.author && prev.mine === item.mine;
     const coords = parseCoordinates(item.text);
+    if (item.state === 'pending') {
+      return (
+        <View style={[styles.msgRow, { justifyContent: 'flex-end' }]}>
+          <View style={{ maxWidth: '86%' }}><PendingBubble item={item} onCancel={() => cancelPending(item.id)} /></View>
+        </View>
+      );
+    }
+    const day = dayLabel(item.createdAt);
+    const showDay = index === 0 || dayLabel(prev?.createdAt) !== day;
     return (
       <View>
-        {index === 0 ? <DayDivider label="Hoje" /> : null}
+        {showDay ? <DayDivider label={day} /> : null}
         <Pressable
           disabled={!failed}
           onPress={() => { haptic.tap(); deliver(item.id, item.text, item.imageUri ? { imageUri: item.imageUri } : {}); }}
@@ -277,7 +318,7 @@ export default function ChatScreen() {
                 item.state === 'sending' ? (
                   <ActivityIndicator size={10} color={colors.textMuted} />
                 ) : (
-                  <Ionicons name="checkmark-done" size={13} color={colors.signal} />
+                  <Ionicons name="checkmark" size={14} color={colors.signal} accessibilityLabel="Transmitido pelo rádio" />
                 )
               ) : null}
             </View>
@@ -330,10 +371,10 @@ export default function ChatScreen() {
           onPress={() => router.push(`/membros/${id}`)}
           style={styles.membersBtn}
           accessibilityRole="button"
-          accessibilityLabel={`${group.members} membros. Ver posição dos membros`}
+          accessibilityLabel={`Equipe: ${group.members} membros. Ver posição e distância`}
         >
           <Ionicons name="people-outline" size={16} color={colors.text} />
-          <Text style={[type.data, { color: colors.text }]}>{group.members} membros</Text>
+          <Text style={[type.data, { color: colors.text }]}>Equipe · {group.members}</Text>
         </Pressable>
       </View>
 
@@ -343,13 +384,27 @@ export default function ChatScreen() {
           <View style={[styles.menu, { top: insets.top + 62 }]}>
             <Pressable
               style={styles.menuItem}
+              accessibilityRole="menuitem"
               onPress={() => { setMenuOpen(false); router.push(`/membros/${id}`); }}
             >
-              <Ionicons name="navigate-outline" size={17} color={colors.text} />
-              <Text style={styles.menuText}>Posição dos membros</Text>
+              <Ionicons name="people-outline" size={17} color={colors.text} />
+              <Text style={styles.menuText}>Equipe</Text>
+            </Pressable>
+            <Pressable
+              style={styles.menuItem}
+              accessibilityRole="menuitem"
+              onPress={() => {
+                setMenuOpen(false);
+                const next = theme === 'sol' ? 'dark' : 'sol';
+                applyTheme(next);
+                deviceApi.updateProfile({ theme: next }).catch(() => {});
+              }}
+            >
+              <Ionicons name={theme === 'sol' ? 'moon-outline' : 'sunny-outline'} size={17} color={colors.text} />
+              <Text style={styles.menuText}>{theme === 'sol' ? 'Modo escuro' : 'Modo sol'}</Text>
             </Pressable>
             <View style={styles.menuRule} />
-            <Pressable style={styles.menuItem} onPress={deleteGroup}>
+            <Pressable style={styles.menuItem} onPress={deleteGroup} accessibilityRole="menuitem">
               <Ionicons name="trash-outline" size={17} color={colors.danger} />
               <Text style={[styles.menuText, { color: colors.danger }]}>Excluir grupo</Text>
             </Pressable>
@@ -363,8 +418,8 @@ export default function ChatScreen() {
         keyExtractor={(m) => String(m.id)}
         renderItem={renderItem}
         contentContainerStyle={{ padding: 16, gap: 14 }}
-        onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
-        onLayout={() => listRef.current?.scrollToEnd({ animated: false })}
+        onContentSizeChange={() => listRef.current?.scrollToOffset({ offset: 1e7, animated: true })}
+        onLayout={() => listRef.current?.scrollToOffset({ offset: 1e7, animated: false })}
         ListEmptyComponent={
           <View style={{ alignItems: 'center', marginTop: 60, gap: 8 }}>
             <Text style={type.label}>Canal em silêncio</Text>
@@ -403,17 +458,18 @@ export default function ChatScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={`Enviar: ${q.text} (4 segundos para desfazer)`}
               >
-                <Ionicons name={q.icon} size={15} color={colors.text} />
+                <Ionicons name={q.icon} size={20} color={colors.text} />
                 <Text style={styles.quickText}>{q.label}</Text>
               </Pressable>
             ))}
             <Pressable
               onPress={() => quick(null, 'Minha posição')}
-              style={({ pressed }) => [styles.quickChip, styles.quickIcon, pressed && { backgroundColor: colors.primarySoft }]}
+              style={({ pressed }) => [styles.quickChip, pressed && { backgroundColor: colors.primarySoft }]}
               accessibilityRole="button"
-              accessibilityLabel="Enviar minha posição"
+              accessibilityLabel="Enviar minha posição (4 segundos para cancelar)"
             >
-              <Ionicons name="locate" size={18} color={colors.text} />
+              <Ionicons name="locate" size={20} color={colors.text} />
+              <Text style={styles.quickText}>Posição</Text>
             </Pressable>
           </View>
         ) : null}
@@ -460,6 +516,7 @@ export default function ChatScreen() {
               (!text.trim() || overLimit) && { backgroundColor: colors.surfaceAlt },
               pressed && { transform: [{ scale: 0.94 }] },
             ]}
+            accessibilityRole="button"
             accessibilityLabel="Enviar"
           >
             <Ionicons name="arrow-up" size={22} color={!text.trim() || overLimit ? colors.textFaint : colors.onPrimary} />
@@ -521,6 +578,38 @@ function ChatPhoto({ uri, dim }) {
 
 // Botão SOS: precisa segurar 1 s (o anel enche) para não disparar sem querer.
 // Leitor de tela: a ação padrão abre uma confirmação.
+function positionText(pos) {
+  const lat = `${Math.abs(pos.lat).toFixed(4)}° ${pos.lat < 0 ? 'S' : 'N'}`;
+  const lng = `${Math.abs(pos.lng).toFixed(4)}° ${pos.lng < 0 ? 'O' : 'L'}`;
+  return `Minha posição (±${pos.accuracy ?? '?'} m):\n${lat}, ${lng}`;
+}
+
+// Bolha da mensagem pronta antes de sair: contagem regressiva + Cancelar
+function PendingBubble({ item, onCancel }) {
+  const [left, setLeft] = useState(Math.max(0, Math.ceil((item.until - Date.now()) / 1000)));
+  useEffect(() => {
+    const t = setInterval(() => setLeft(Math.max(0, Math.ceil((item.until - Date.now()) / 1000))), 250);
+    return () => clearInterval(t);
+  }, [item.until]);
+  return (
+    <View style={styles.pending} accessibilityLiveRegion="polite">
+      <View style={{ flex: 1 }}>
+        <Text style={styles.pendingText}>{item.text}</Text>
+        <Text style={styles.pendingMeta}>Sai pelo rádio em {left} s</Text>
+      </View>
+      <Pressable
+        onPress={onCancel}
+        style={({ pressed }) => [styles.pendingCancel, pressed && { opacity: 0.7 }]}
+        accessibilityRole="button"
+        accessibilityLabel={`Cancelar: ${item.text}`}
+      >
+        <Ionicons name="close" size={18} color={colors.text} />
+        <Text style={styles.pendingCancelText}>Cancelar</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 function SosButton({ onFire, onShortTap }) {
   // Ao segurar, o botão vira rosa forte com "SEGURE" e uma barra escura enche por baixo.
   // Quem dispara é o onLongPress (1 s).
@@ -562,6 +651,17 @@ function SosButton({ onFire, onShortTap }) {
   );
 }
 
+function dayLabel(iso) {
+  if (!iso) return null;
+  const d = new Date(iso);
+  const now = new Date();
+  const same = (a, b) => a.toDateString() === b.toDateString();
+  if (same(d, now)) return 'Hoje';
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (same(d, y)) return 'Ontem';
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
 function DayDivider({ label }) {
   return (
     <View style={styles.day}>
@@ -574,9 +674,15 @@ function DayDivider({ label }) {
 
 // Mensagem com coordenadas vira um cartão de posição com mini mapa topográfico
 function CoordCard({ coords, mine }) {
+  const toast = useToast();
   const open = () => Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${coords.lat},${coords.lng}`);
+  const copy = async () => {
+    await Clipboard.setStringAsync(`${coords.lat}, ${coords.lng}`);
+    haptic.tap();
+    toast.show('Coordenadas copiadas. Cole no app de GPS ou mapa offline.', 'success');
+  };
   return (
-    <Pressable onPress={open} style={({ pressed }) => [styles.coord, mine && { borderColor: colors.primary }, pressed && { opacity: 0.8 }]}>
+    <View style={[styles.coord, mine && { borderColor: colors.primary }]}>
       <View style={styles.coordMap}>
         <Svg width="100%" height="100%" viewBox="120 300 220 110" preserveAspectRatio="xMidYMid slice">
           <Path d={TOPO_PATH} stroke={colors.topo} strokeWidth={1} fill="none" opacity={0.55} />
@@ -590,9 +696,17 @@ function CoordCard({ coords, mine }) {
         <Text style={type.label}>{mine ? 'Sua posição' : 'Posição compartilhada'}</Text>
         <Text style={styles.coordValue}>{toDMS(coords.lat, 'N', 'S')}</Text>
         <Text style={styles.coordValue}>{toDMS(coords.lng, 'L', 'O')}</Text>
-        <Text style={[type.data, { color: colors.primary, marginTop: 8 }]}>ABRIR NO MAPA →</Text>
+        <View style={styles.coordActions}>
+          <Pressable onPress={copy} style={({ pressed }) => [styles.coordBtn, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel="Copiar coordenadas">
+            <Ionicons name="copy-outline" size={16} color={colors.primary} />
+            <Text style={styles.coordBtnText}>Copiar</Text>
+          </Pressable>
+          <Pressable onPress={open} style={({ pressed }) => [styles.coordLink, pressed && { opacity: 0.7 }]} accessibilityRole="link" accessibilityLabel="Abrir no mapa (precisa de internet)">
+            <Text style={type.meta}>Mapa · online</Text>
+          </Pressable>
+        </View>
       </View>
-    </Pressable>
+    </View>
   );
 }
 
@@ -602,7 +716,7 @@ const styles = themed((colors) => ({
   backBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   sos: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, height: 48, width: 100, paddingHorizontal: 8,
-    overflow: 'hidden', borderRadius: 24, borderWidth: 2, borderColor: colors.danger, backgroundColor: colors.dangerSoft,
+    overflow: 'hidden', borderRadius: 24, marginRight: 4, borderWidth: 2, borderColor: colors.danger, backgroundColor: colors.dangerSoft,
   },
   sosHolding: { backgroundColor: colors.danger },
   sosFill: { position: 'absolute', left: 14, bottom: 7, height: 4, borderRadius: 2, backgroundColor: colors.bg },
@@ -650,6 +764,13 @@ const styles = themed((colors) => ({
   pin: { position: 'absolute', left: '50%', top: '50%', marginLeft: -11, marginTop: -11, width: 22, height: 22, alignItems: 'center', justifyContent: 'center' },
   pinRing: { position: 'absolute', width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: colors.primary },
   pinDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary },
+  coordActions: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
+  coordBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 12,
+    borderRadius: radius.sm, borderWidth: 1, borderColor: colors.primaryLine,
+  },
+  coordBtnText: { ...type.label, color: colors.primary },
+  coordLink: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 },
   coordValue: { fontFamily: fonts.monoMedium, fontSize: 15, color: colors.text, marginTop: 4 },
   composer: { paddingHorizontal: 14, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.surfaceSunk },
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
@@ -660,13 +781,23 @@ const styles = themed((colors) => ({
   input: { color: colors.text, fontSize: 16, lineHeight: 21, fontFamily: fonts.body, paddingVertical: 11, outlineStyle: 'none' },
   inputBoxFocus: { borderColor: colors.focus, borderWidth: 2, paddingHorizontal: 13 },
   inputBoxOver: { borderColor: colors.danger, borderWidth: 2, paddingHorizontal: 13 },
-  quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingBottom: 10 },
+  quickRow: { flexDirection: 'row', gap: 10, paddingBottom: 10 },
   quickChip: {
-    flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 10,
-    borderRadius: radius.pill, borderWidth: 1, borderColor: colors.control, backgroundColor: colors.surface,
+    flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, minHeight: 58, paddingHorizontal: 4,
+    borderRadius: radius.md, borderWidth: 1, borderColor: colors.control, backgroundColor: colors.surface,
   },
-  quickText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.text },
-  quickIcon: { width: 44, paddingHorizontal: 0, justifyContent: 'center' },
+  quickText: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.text },
+  pending: {
+    flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 14, paddingRight: 6, paddingVertical: 6,
+    borderRadius: 16, borderBottomRightRadius: 4, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.primary,
+  },
+  pendingText: { fontFamily: fonts.body, fontSize: 16, color: colors.text },
+  pendingMeta: { ...type.meta, marginTop: 2 },
+  pendingCancel: {
+    flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 12,
+    borderRadius: radius.sm, borderWidth: 1, borderColor: colors.control,
+  },
+  pendingCancelText: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.text },
   membersBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingLeft: 10 },
   attachBtn: {
     width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: colors.control,
@@ -685,7 +816,7 @@ const styles = themed((colors) => ({
   sendBtn: { width: 46, height: 46, borderRadius: 14, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   packetRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 9, paddingHorizontal: 2 },
   packet: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 2 },
-  packetSeg: { flex: 1, height: 6, borderRadius: 1, backgroundColor: colors.lineStrong },
-  packetSegTail: { height: 9 },
-  packetSegOver: { height: 12 },
+  packetSeg: { flex: 1, height: 8, borderRadius: 1, backgroundColor: colors.lineStrong },
+  packetSegTail: { height: 11 },
+  packetSegOver: { height: 14 },
 }));

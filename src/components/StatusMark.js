@@ -2,9 +2,9 @@ import { View } from 'react-native';
 import { colors, themed } from '../theme';
 
 // Atividade do grupo: cor + forma + texto, para não depender só da cor.
-// Ativo = ponto cheio · Há pouco = anel · Inativo = traço
-export const STATUS_TEXT = { active: 'Ativo', recent: 'Há pouco', idle: 'Inativo' };
-export const STATUS_LABEL = { active: 'ativo agora', recent: 'ativo há pouco', idle: 'inativo' };
+// Ativo = ponto cheio · Há pouco = anel · Silêncio = traço
+export const STATUS_TEXT = { active: 'Ativo', recent: 'Há pouco', idle: 'Silêncio' };
+export const STATUS_LABEL = { active: 'ativo agora', recent: 'ativo há pouco', idle: 'em silêncio' };
 export const STATUS_HELP = {
   active: 'Mensagem nos últimos 10 minutos.',
   recent: 'Última mensagem entre 10 e 30 minutos atrás.',

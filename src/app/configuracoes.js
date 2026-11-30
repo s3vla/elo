@@ -21,6 +21,7 @@ import { EmptyView, ErrorView, LoadingView } from '../components/StateView';
 import { useToast } from '../components/Toast';
 import { validateDisplayName } from '../validation/messageValidator';
 import { timeShort } from '../utils/format';
+import * as Clipboard from 'expo-clipboard';
 import { confirm } from '../utils/confirm';
 import {
   bearing, distanceMeters, formatDistance, haptic, RADIO_FREQ, signalInfo,
@@ -458,8 +459,12 @@ export function GroupTab({ groupId }) {
         <Text style={styles.label}>
           {members.length} de {group?.members ?? members.length} compartilhando posição
         </Text>
-        <Text style={[type.data, { marginBottom: 10 }]}>Distância</Text>
       </View>
+      {group && members.length < group.members ? (
+        <Text style={[type.small, { marginTop: -4, marginBottom: 12 }]}>
+          Os outros {group.members - members.length} membros não estão compartilhando posição agora.
+        </Text>
+      ) : null}
       {members.length === 0 ? <EmptyView text="Ninguém deste grupo está compartilhando posição." /> : null}
       <View style={members.length ? styles.list : null}>
         {members.map((m, i) => {
@@ -487,12 +492,16 @@ export function GroupTab({ groupId }) {
                 </Text>
                 <Pressable
                   style={({ pressed }) => [styles.mapBtn, pressed && { backgroundColor: colors.primarySoft }]}
-                  accessibilityRole="link"
-                  accessibilityLabel={`Ver ${m.name} no mapa`}
-                  onPress={() => Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${m.lat},${m.lng}`)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Copiar coordenadas de ${m.name}`}
+                  onPress={async () => {
+                    await Clipboard.setStringAsync(`${m.lat}, ${m.lng}`);
+                    haptic.tap();
+                    toast.show(`Coordenadas de ${m.name} copiadas.`);
+                  }}
                 >
-                  <Ionicons name="map-outline" size={16} color={colors.primary} />
-                  <Text style={styles.mapText}>Mapa</Text>
+                  <Ionicons name="copy-outline" size={16} color={colors.primary} />
+                  <Text style={styles.mapText}>Copiar</Text>
                 </Pressable>
               </View>
             </View>
@@ -564,6 +573,6 @@ const styles = themed((colors) => ({
   intItemOn: { backgroundColor: colors.primarySoft, borderWidth: 2, borderColor: colors.primary },
   intText: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.textMuted },
   memberRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 14 },
-  you: { ...type.meta, color: colors.primary },
+  you: { ...type.meta, color: colors.textMuted },
   dist: { fontFamily: fonts.display, fontSize: 22, color: colors.text },
 }));

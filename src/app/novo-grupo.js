@@ -70,7 +70,7 @@ export default function NewGroupScreen() {
         contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 32 }]}
         keyboardShouldPersistTaps="handled"
       >
-        <SheetHeader title="Novo grupo" onClose={close} />
+        <SheetHeader title={tab === 'join' ? 'Entrar em grupo' : 'Novo grupo'} onClose={close} />
         <Tabs
           tabs={[{ key: 'create', label: 'Criar' }, { key: 'join', label: 'Entrar' }]}
           value={tab}
@@ -334,8 +334,8 @@ const styles = themed((colors) => ({
   section: { marginBottom: 8 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 16 },
   sectionNum: {
-    fontFamily: fonts.monoMedium, fontSize: 12, color: colors.primary, width: 24, height: 24,
-    lineHeight: 22, textAlign: 'center', borderWidth: 1, borderColor: colors.primary, borderRadius: 4,
+    fontFamily: fonts.monoMedium, fontSize: 12, color: colors.textMuted, width: 24, height: 24,
+    lineHeight: 22, textAlign: 'center', borderWidth: 1, borderColor: colors.control, borderRadius: 4,
   },
   sectionRule: { flex: 1, height: 1, backgroundColor: colors.line },
   twoCols: { gap: 0 },

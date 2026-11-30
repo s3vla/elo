@@ -24,7 +24,7 @@ const TOPICS = [
   {
     icon: 'flash-outline',
     title: 'Mensagens prontas',
-    text: 'OK, Parado, Chegando e a sua posição saem com um toque, pensado para quem está de luva. Você tem 4 segundos para tocar em "Desfazer" antes de a mensagem ir pelo rádio.',
+    text: 'OK, Parado, Chegando e a sua posição saem com um toque, pensado para quem está de luva. A mensagem aparece tracejada na conversa por 4 segundos, com "Cancelar". O ✓ verde quer dizer que o rádio transmitiu; não confirma que todos receberam.',
   },
   {
     icon: 'warning-outline',
@@ -35,7 +35,7 @@ const TOPICS = [
   {
     icon: 'sunny-outline',
     title: 'Modo sol',
-    text: 'Sob sol forte, toque no sol no topo da lista de grupos. A tela fica clara e com contraste alto. Toque na lua para voltar ao escuro.',
+    text: 'Sob sol forte, toque em "Sol" no topo da lista de grupos ou no menu "…" do chat. A tela fica clara e com contraste alto. Toque na lua para voltar ao escuro.',
   },
   {
     icon: 'trash-outline',

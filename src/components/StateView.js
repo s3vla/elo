@@ -81,7 +81,7 @@ const styles = themed((colors) => ({
   radar: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   ring: { position: 'absolute', width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: colors.primary },
   core: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary },
-  code: { ...type.label, color: colors.danger },
+  code: { ...type.label, color: colors.textFaint },
   title: { fontFamily: fonts.display, fontSize: 26, color: colors.text, textTransform: 'uppercase', textAlign: 'center' },
   muted: { ...type.small, textAlign: 'center' },
   retry: {

@@ -57,7 +57,7 @@ export default function RadioCard({ radio, loading, onPress, variant = 'compact'
 
   if (variant === 'hero') {
     return (
-      <Pressable style={({ pressed }) => [styles.card, styles.hero, pressed && { opacity: 0.85 }]} onPress={onPress}>
+      <Pressable style={({ pressed }) => [styles.card, styles.hero, pressed && { opacity: 0.85 }]} onPress={onPress} accessibilityRole="button" accessibilityLabel={`Rádio ${radio.name} conectado, sinal ${sig.label}. Abrir ajustes do rádio`}>
         <View style={styles.heroTop}>
           <View style={styles.row}>
             <LiveDot />
@@ -78,7 +78,7 @@ export default function RadioCard({ radio, loading, onPress, variant = 'compact'
   }
 
   return (
-    <Pressable style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]} onPress={onPress}>
+    <Pressable style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]} onPress={onPress} accessibilityRole="button" accessibilityLabel={`Rádio ${radio.name} conectado, sinal ${sig.label}. Abrir ajustes do rádio`}>
       <LiveDot />
       <View style={{ flex: 1, marginLeft: 8 }}>
         <Text style={styles.title}>{radio.name}</Text>

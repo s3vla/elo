@@ -28,7 +28,7 @@ import { useThemeName } from '../theme/useTheme';
 const FILTERS = [
   { key: 'all', label: 'Todos' },
   { key: 'active', label: 'Ativos' },
-  { key: 'idle', label: 'Inativos' },
+  { key: 'idle', label: 'Silêncio' },
 ];
 // Estado do grupo: cor + forma + rótulo, para não depender só da cor
 const WEEKDAYS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
@@ -147,6 +147,7 @@ export default function GroupsScreen() {
               style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.6 }]}
             >
               <Ionicons name={theme === 'sol' ? 'moon-outline' : 'sunny-outline'} size={20} color={colors.text} />
+              <Text style={styles.iconLabel}>{theme === 'sol' ? 'Escuro' : 'Sol'}</Text>
             </Pressable>
             <Pressable
               onPress={() => router.push('/ajuda')}
@@ -154,7 +155,8 @@ export default function GroupsScreen() {
               accessibilityLabel="Como funciona"
               style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.6 }]}
             >
-              <Ionicons name="help" size={20} color={colors.text} />
+              <Ionicons name="help-circle-outline" size={20} color={colors.text} />
+              <Text style={styles.iconLabel}>Ajuda</Text>
             </Pressable>
             <Pressable
               onPress={() => router.push('/configuracoes')}
@@ -163,6 +165,7 @@ export default function GroupsScreen() {
               style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.6 }]}
             >
               <Ionicons name="settings-outline" size={20} color={colors.text} />
+              <Text style={styles.iconLabel}>Ajustes</Text>
             </Pressable>
           </View>
         </View>
@@ -248,7 +251,7 @@ export default function GroupsScreen() {
           <View style={{ flex: 1 }}>
             <Text style={styles.rowTitle} numberOfLines={1}>{item.name}</Text>
             <Text style={styles.rowMeta} numberOfLines={1}>
-              {item.members} de {item.maxMembers ?? '—'}{dep ? `  ·  ${dep}` : ''}
+              {item.members}/{item.maxMembers ?? '—'}{dep ? ` · ${dep}` : ''}
             </Text>
           </View>
           <View style={styles.rowRight}>
@@ -317,9 +320,10 @@ const styles = themed((colors) => ({
   bgImg: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   hero: { paddingHorizontal: 24, paddingBottom: 14 },
   topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  topActions: { flexDirection: 'row', gap: 8 },
+  topActions: { flexDirection: 'row', gap: 6 },
+  iconLabel: { ...type.meta, color: colors.text },
   iconBtn: {
-    width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
+    minWidth: 56, height: 56, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 6,
     backgroundColor: colors.surfaceGlass, borderWidth: 1, borderColor: colors.control,
   },
   title: { ...type.h1, marginTop: 2 },
@@ -351,7 +355,7 @@ const styles = themed((colors) => ({
   dock: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 24, paddingTop: 28 },
   thumb: { width: 54, height: 54, borderRadius: 10, marginRight: 12 },
   rowTitle: { fontFamily: fonts.bodySemi, color: colors.text, fontSize: 16 },
-  rowMeta: { ...type.meta, marginTop: 5, letterSpacing: 0.4 },
+  rowMeta: { ...type.meta, marginTop: 5, letterSpacing: 0 },
   rowRight: { alignItems: 'flex-end', justifyContent: 'space-between', alignSelf: 'stretch', paddingVertical: 4, marginLeft: 10 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   statusText: { ...type.meta, color: colors.text },

@@ -74,8 +74,8 @@ const palettes = {
     signalSoft: 'rgba(18,112,61,0.10)',
     signalLine: 'rgba(18,112,61,0.45)',
     warning: '#3D5A99',
-    danger: '#A3125E',
-    dangerSoft: 'rgba(163,18,94,0.07)',
+    danger: '#6E0A3D', // vinho: 2:1 de luminosidade contra o laranja #C23B08
+    dangerSoft: 'rgba(110,10,61,0.07)',
     idle: '#5F676D',
     topo: '#6B7880',
     scrimRGB: '243,239,230',
@@ -157,7 +157,7 @@ export const type = themed((c) => ({
   // Instrumento (mono): só leituras, rótulos curtos e metadados. Piso de 12 px.
   label: { fontFamily: fonts.monoMedium, fontSize: 12, letterSpacing: 1.2, color: c.textMuted, textTransform: 'uppercase' },
   data: { fontFamily: fonts.mono, fontSize: 13, letterSpacing: 0.2, color: c.textMuted },
-  meta: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: 0.3, color: c.textMuted }, // horários, contagens
+  meta: { fontFamily: fonts.mono, fontSize: 13, letterSpacing: 0.2, color: c.textMuted }, // horários, contagens
 }), { sheet: false });
 
 export const images = {
