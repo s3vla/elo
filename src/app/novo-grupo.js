@@ -118,7 +118,10 @@ function CreateForm({ radio, radioBlock, onDone }) {
     if (touched[field]) setErrors((e) => ({ ...e, [field]: validateField(field, next) }));
   };
 
+  // Ao sair de um campo vazio não acusa erro (só no envio): evita que a mensagem
+  // apareça, empurre o botão e o toque em "Criar grupo" caia no lugar errado.
   const blur = (field) => {
+    if (!String(values[field] ?? '').trim() && invalidCount === 0) return;
     setTouched((t) => ({ ...t, [field]: true }));
     setErrors((e) => ({ ...e, [field]: validateField(field, values) }));
   };
@@ -335,9 +338,9 @@ const styles = themed((colors) => ({
     lineHeight: 22, textAlign: 'center', borderWidth: 1, borderColor: colors.primary, borderRadius: 4,
   },
   sectionRule: { flex: 1, height: 1, backgroundColor: colors.line },
-  twoCols: { flexDirection: 'row', gap: 12 },
+  twoCols: { gap: 0 },
   stepBtn: {
-    width: 38, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', marginVertical: 4,
+    width: 48, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', marginVertical: 4,
     borderRadius: 8,
   },
   paste: {

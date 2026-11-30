@@ -559,7 +559,7 @@ const styles = themed((colors) => ({
     flexDirection: 'row', padding: 3, borderRadius: radius.md, backgroundColor: colors.surface,
     borderWidth: 1, borderColor: colors.line,
   },
-  intItem: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 9 },
+  intItem: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 48, borderRadius: 9 },
   intItemOn: { backgroundColor: colors.primarySoft, borderWidth: 2, borderColor: colors.primary },
   intText: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.textMuted },
   memberRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 14 },

@@ -30,6 +30,7 @@ const FILTERS = [
 ];
 // Estado do grupo: cor + forma + rótulo, para não depender só da cor
 const STATUS_LABEL = { active: 'ativo agora', recent: 'ativo há pouco', idle: 'parado' };
+const STATUS_SHORT = { active: 'Ativo', recent: 'Há pouco', idle: 'Parado' };
 const WEEKDAYS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
 const MONTHS = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
 
@@ -55,6 +56,7 @@ export default function GroupsScreen() {
   const [deletingId, setDeletingId] = useState(null);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
+  const [searchFocused, setSearchFocused] = useState(false);
 
   const load = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setStatus('loading');
@@ -150,7 +152,7 @@ export default function GroupsScreen() {
           />
         ) : null}
 
-        <View style={styles.search}>
+        <View style={[styles.search, searchFocused && styles.searchFocus]}>
           <Ionicons name="search" size={16} color={colors.textMuted} />
           <TextInput
             value={search}
@@ -158,11 +160,14 @@ export default function GroupsScreen() {
             placeholder="Buscar grupo ou destino"
             placeholderTextColor={colors.textFaint}
             style={styles.searchInput}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => setSearchFocused(false)}
+            dataSet={{ noring: '1' }}
             accessibilityLabel="Buscar grupo"
           />
           {search ? (
-            <Pressable onPress={() => setSearch('')} hitSlop={10} accessibilityLabel="Limpar busca">
-              <Ionicons name="close" size={16} color={colors.textMuted} />
+            <Pressable onPress={() => setSearch('')} style={styles.clearBtn} accessibilityRole="button" accessibilityLabel="Limpar busca">
+              <Ionicons name="close-circle" size={20} color={colors.textMuted} />
             </Pressable>
           ) : null}
         </View>
@@ -221,7 +226,10 @@ export default function GroupsScreen() {
             </Text>
           </View>
           <View style={styles.rowRight}>
-            <StatusMark status={st} />
+            <View style={styles.statusRow}>
+              <StatusMark status={st} />
+              <Text style={styles.statusText}>{STATUS_SHORT[st]}</Text>
+            </View>
             <Text style={styles.rowTime}>{deleting ? 'apagando…' : timeShort(item.lastActivity)}</Text>
           </View>
         </Pressable>
@@ -233,7 +241,14 @@ export default function GroupsScreen() {
   if (status === 'loading') empty = <LoadingView text="Buscando grupos" />;
   else if (status === 'error') empty = <ErrorView error={error} onRetry={() => load()} />;
   else if (groups.length === 0) empty = <EmptyView title="Nenhum grupo" text="Crie o primeiro grupo e compartilhe o convite com a equipe." />;
-  else empty = <EmptyView text={`Nada encontrado para "${search || FILTERS.find((f) => f.key === filter).label}".`} />;
+  else {
+    empty = (
+      <EmptyView
+        text={`Nada encontrado para "${search || FILTERS.find((f) => f.key === filter).label}".`}
+        action={{ label: 'Limpar busca e filtro', onPress: () => { setSearch(''); setFilter('all'); } }}
+      />
+    );
+  }
 
   return (
     <View style={styles.root}>
@@ -303,9 +318,9 @@ const styles = themed((colors) => ({
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
     minHeight: 44, borderRadius: 9,
   },
-  segItemOn: { backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.lineStrong },
+  segItemOn: { backgroundColor: colors.primarySoft, borderWidth: 2, borderColor: colors.primary },
   segText: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.textMuted },
-  segTextOn: { color: colors.text },
+  segTextOn: { color: colors.text, fontFamily: fonts.bodySemi },
   segCount: { ...type.meta, color: colors.textFaint },
   sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 20, marginBottom: 10 },
   row: {
@@ -318,8 +333,12 @@ const styles = themed((colors) => ({
   rowTitle: { fontFamily: fonts.bodySemi, color: colors.text, fontSize: 16 },
   rowMeta: { ...type.meta, marginTop: 5, letterSpacing: 0.4 },
   rowRight: { alignItems: 'flex-end', justifyContent: 'space-between', alignSelf: 'stretch', paddingVertical: 4, marginLeft: 10 },
-  mark: { width: 9, height: 9, borderRadius: 5 },
+  mark: { width: 12, height: 12, borderRadius: 6 },
   markRing: { backgroundColor: 'transparent', borderWidth: 2, borderColor: colors.warning },
-  markDash: { width: 10, height: 3, borderRadius: 2, marginVertical: 3, backgroundColor: colors.idle },
+  markDash: { width: 12, height: 4, borderRadius: 2, marginVertical: 4, backgroundColor: colors.idle },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  statusText: { ...type.meta, color: colors.text },
+  searchFocus: { borderColor: colors.focus, borderWidth: 2, paddingHorizontal: 13 },
+  clearBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -12 },
   rowTime: { ...type.meta },
 }));

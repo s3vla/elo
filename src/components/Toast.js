@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useRef, useState } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fonts, radius, themed } from '../theme';
@@ -15,10 +15,10 @@ const ToastContext = createContext({ show: () => {} });
 
 const kinds = () => ({
   success: { tag: 'OK', color: colors.signal, icon: 'checkmark-circle' },
-  tx: { tag: 'TX OK', color: colors.signal, icon: 'radio' },
+  tx: { tag: 'Enviado pelo rádio', color: colors.signal, icon: 'radio' },
   check: { tag: 'VERIFIQUE', color: colors.danger, icon: 'alert-circle' },
   error: { tag: 'ERRO', color: colors.danger, icon: 'close-circle' },
-  txfail: { tag: 'TX FALHOU', color: colors.danger, icon: 'close-circle' },
+  txfail: { tag: 'Não enviou', color: colors.danger, icon: 'close-circle' },
   info: { tag: 'INFO', color: colors.textMuted, icon: 'information-circle' },
 });
 
@@ -30,27 +30,32 @@ export function ToastProvider({ children }) {
   const timer = useRef(null);
 
   const show = useCallback(
-    (message, kind = 'success') => {
+    // opts.action = { label, onPress } mostra um botão (ex.: Desfazer); opts.duration em ms
+    (message, kind = 'success', opts = {}) => {
       clearTimeout(timer.current);
       if (kind === 'success' || kind === 'tx') haptic.success();
       if (kind === 'error' || kind === 'txfail' || kind === 'check') haptic.error();
-      setToast({ message, kind });
+      setToast({ message, kind, action: opts.action ?? null });
       Animated.spring(anim, { toValue: 1, useNativeDriver: true, friction: 8 }).start();
       timer.current = setTimeout(() => {
         Animated.timing(anim, { toValue: 0, duration: 180, useNativeDriver: true }).start(() => setToast(null));
-      }, 3000);
+      }, opts.duration ?? (opts.action ? 5000 : 3000));
     },
     [anim],
   );
 
   const k = kinds()[toast?.kind ?? 'info'];
+  const hide = () => {
+    clearTimeout(timer.current);
+    Animated.timing(anim, { toValue: 0, duration: 150, useNativeDriver: true }).start(() => setToast(null));
+  };
 
   return (
     <ToastContext.Provider value={{ show }}>
       {children}
       {toast ? (
         <Animated.View
-          pointerEvents="none"
+          pointerEvents={toast.action ? 'box-none' : 'none'}
           accessibilityLiveRegion="polite"
           style={[
             styles.toast,
@@ -63,6 +68,15 @@ export function ToastProvider({ children }) {
             <Text style={[styles.tag, { color: k.color }]}>{k.tag}</Text>
             <Text style={styles.text}>{toast.message}</Text>
           </View>
+          {toast.action ? (
+            <Pressable
+              onPress={() => { toast.action.onPress(); hide(); }}
+              style={({ pressed }) => [styles.action, pressed && { opacity: 0.7 }]}
+              accessibilityRole="button"
+            >
+              <Text style={styles.actionText}>{toast.action.label}</Text>
+            </Pressable>
+          ) : null}
         </Animated.View>
       ) : null}
     </ToastContext.Provider>
@@ -92,6 +106,11 @@ const styles = themed((colors) => ({
     shadowOffset: { width: 0, height: 8 },
   },
   icon: { marginLeft: 14, marginTop: 1 },
+  action: {
+    alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: 14,
+    borderRadius: radius.sm, borderWidth: 1, borderColor: colors.control,
+  },
+  actionText: { fontFamily: fonts.monoMedium, fontSize: 13, letterSpacing: 1, color: colors.text, textTransform: 'uppercase' },
   tag: { fontFamily: fonts.monoMedium, fontSize: 12, letterSpacing: 1.6, marginBottom: 2 },
   text: { color: colors.text, fontFamily: fonts.body, fontSize: 15, lineHeight: 21 },
 }));

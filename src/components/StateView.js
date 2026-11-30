@@ -55,12 +55,21 @@ export function ErrorView({ error, onRetry }) {
   );
 }
 
-export function EmptyView({ title, text }) {
+export function EmptyView({ title, text, action }) {
   return (
     <View style={styles.box}>
       <Text style={styles.code}>— — —</Text>
       {title ? <Text style={styles.title}>{title}</Text> : null}
       <Text style={styles.muted}>{text}</Text>
+      {action ? (
+        <Pressable
+          style={({ pressed }) => [styles.retry, pressed && { opacity: 0.7 }]}
+          onPress={() => { haptic.tap(); action.onPress(); }}
+          accessibilityRole="button"
+        >
+          <Text style={styles.retryText}>{action.label}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -75,7 +84,7 @@ const styles = themed((colors) => ({
   muted: { ...type.small, textAlign: 'center' },
   retry: {
     marginTop: 8, borderWidth: 1, borderColor: colors.primary, borderRadius: radius.pill,
-    paddingHorizontal: 20, paddingVertical: 10,
+    paddingHorizontal: 20, minHeight: 44, justifyContent: 'center',
   },
   retryText: { color: colors.primary, fontFamily: fonts.monoMedium, fontSize: 13, letterSpacing: 0.6 },
 }));

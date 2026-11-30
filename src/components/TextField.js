@@ -54,10 +54,10 @@ const TextField = forwardRef(function TextField(
           onBlur={(e) => { setFocused(false); onBlur?.(e); }}
           {...inputProps}
         />
-        {right}
         {error ? (
           <Ionicons name="alert-circle" size={18} color={colors.danger} style={styles.alert} accessibilityElementsHidden />
         ) : null}
+        {right}
       </View>
       {error ? (
         <Text nativeID={errorId} style={styles.error} accessibilityLiveRegion="polite">{error}</Text>

@@ -4,8 +4,8 @@
 // Anexo (clipe): foto da galeria ou "minha posição" (vira cartão de coordenadas).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Linking, Platform, Pressable,
-  ScrollView, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Animated, FlatList, Image, KeyboardAvoidingView, Linking, Platform, Pressable,
+  StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -36,8 +36,9 @@ const QUICK = [
   { text: 'OK, entendido.', label: 'OK', icon: 'checkmark' },
   { text: 'Parado aqui.', label: 'Parado', icon: 'pause' },
   { text: 'Chegando.', label: 'Chegando', icon: 'walk' },
-  { text: 'Preciso de ajuda!', label: 'Preciso de ajuda', icon: 'alert-circle' },
 ];
+const SOS_TEXT = 'SOS · Preciso de ajuda!';
+const SOS_HOLD_MS = 1000;
 
 export default function ChatScreen() {
   useThemeName();
@@ -82,6 +83,7 @@ export default function ChatScreen() {
 
   const bytes = byteLength(text);
   const overLimit = bytes > MAX_MESSAGE_BYTES;
+  const nearLimit = !overLimit && bytes >= MAX_MESSAGE_BYTES * 0.8;
 
   const deliver = async (localId, body, extra = {}) => {
     setMessages((prev) => prev.map((m) => (m.id === localId ? { ...m, state: 'sending' } : m)));
@@ -121,14 +123,32 @@ export default function ChatScreen() {
     deliver(localId, body, extra);
   };
 
-  // Mensagem pronta: mesma validação e transmissão do envio normal
-  const quick = (body) => {
+  // Mensagem pronta: espera 4 s com "Desfazer" antes de transmitir (toque errado com luva)
+  const quickTimer = useRef(null);
+  const quick = (body, label) => {
     if (!radio) {
       toast.show('Conecte um rádio para transmitir.', 'check');
       return;
     }
     haptic.tap();
-    post(body);
+    clearTimeout(quickTimer.current);
+    quickTimer.current = setTimeout(() => post(body), 4000);
+    toast.show(`Enviando "${label}" em 4 s.`, 'info', {
+      duration: 4000,
+      action: { label: 'Desfazer', onPress: () => clearTimeout(quickTimer.current) },
+    });
+  };
+  useEffect(() => () => clearTimeout(quickTimer.current), []);
+
+  // SOS: sai na hora (já foi preciso segurar 1 s) e manda a posição junto
+  const sendSos = () => {
+    if (!radio) {
+      toast.show('Sem rádio conectado: o SOS não pode ser transmitido.', 'txfail');
+      return;
+    }
+    haptic.error();
+    post(SOS_TEXT);
+    sendPosition();
   };
 
   const openAttach = () => {
@@ -277,6 +297,7 @@ export default function ChatScreen() {
           <Text style={styles.groupName} numberOfLines={1} accessibilityRole="header">{group.name}</Text>
           <Text style={type.data} numberOfLines={1}>{group.destination}</Text>
         </View>
+        <SosButton onFire={sendSos} onShortTap={() => toast.show('Segure o SOS por 1 segundo para pedir ajuda.', 'info')} />
         <Pressable
           onPress={() => { haptic.tap(); setMenuOpen((v) => !v); }}
           accessibilityRole="button"
@@ -339,6 +360,7 @@ export default function ChatScreen() {
         renderItem={renderItem}
         contentContainerStyle={{ padding: 16, gap: 14 }}
         onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
+        onLayout={() => listRef.current?.scrollToEnd({ animated: false })}
         ListEmptyComponent={
           <View style={{ alignItems: 'center', marginTop: 60, gap: 8 }}>
             <Text style={type.label}>Canal em silêncio</Text>
@@ -368,34 +390,28 @@ export default function ChatScreen() {
           </View>
         ) : null}
         {!attachOpen && !text ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.quickRow}
-            keyboardShouldPersistTaps="handled"
-          >
+          <View style={styles.quickRow}>
             {QUICK.map((q) => (
               <Pressable
                 key={q.label}
-                onPress={() => quick(q.text)}
+                onPress={() => quick(q.text, q.label)}
                 style={({ pressed }) => [styles.quickChip, pressed && { backgroundColor: colors.primarySoft }]}
                 accessibilityRole="button"
                 accessibilityLabel={`Enviar: ${q.text}`}
               >
-                <Ionicons name={q.icon} size={16} color={colors.text} />
+                <Ionicons name={q.icon} size={15} color={colors.text} />
                 <Text style={styles.quickText}>{q.label}</Text>
               </Pressable>
             ))}
             <Pressable
-              onPress={() => (radio ? sendPosition() : quick(''))}
-              style={({ pressed }) => [styles.quickChip, pressed && { backgroundColor: colors.primarySoft }]}
+              onPress={() => (radio ? sendPosition() : quick('', ''))}
+              style={({ pressed }) => [styles.quickChip, styles.quickIcon, pressed && { backgroundColor: colors.primarySoft }]}
               accessibilityRole="button"
               accessibilityLabel="Enviar minha posição"
             >
-              <Ionicons name="locate" size={16} color={colors.text} />
-              <Text style={styles.quickText}>Posição</Text>
+              <Ionicons name="locate" size={18} color={colors.text} />
             </Pressable>
-          </ScrollView>
+          </View>
         ) : null}
         <View style={styles.inputRow}>
           <Pressable
@@ -441,7 +457,7 @@ export default function ChatScreen() {
 
         {/* Medidor de pacote LoRa */}
         <View style={styles.packetRow}>
-          <Text style={type.label}>Pacote</Text>
+          <Text style={type.label}>Tamanho</Text>
           <View style={styles.packet}>
             {Array.from({ length: SEGMENTS }, (_, i) => (
               <View
@@ -457,12 +473,12 @@ export default function ChatScreen() {
           </View>
           {overLimit ? <Ionicons name="alert-circle" size={14} color={colors.danger} /> : null}
           <Text
-            style={[type.meta, overLimit && { color: colors.danger }]}
+            style={[type.meta, overLimit && { color: colors.danger }, nearLimit && { color: colors.text }]}
             accessibilityLabel={overLimit
               ? `Mensagem ${bytes - MAX_MESSAGE_BYTES} bytes acima do limite de ${MAX_MESSAGE_BYTES}. Encurte para enviar.`
               : `Cabem mais ${MAX_MESSAGE_BYTES - bytes} bytes nesta mensagem.`}
           >
-            {overLimit ? `${bytes - MAX_MESSAGE_BYTES} B a mais` : `${MAX_MESSAGE_BYTES - bytes} B livres`}
+            {overLimit ? `Encurte ~${bytes - MAX_MESSAGE_BYTES} letras` : nearLimit ? 'Quase cheia' : 'Cabe'}
           </Text>
         </View>
       </View>
@@ -489,6 +505,45 @@ function ChatPhoto({ uri, dim }) {
       style={[styles.photo, dim && { opacity: 0.5 }]}
       accessibilityLabel="Foto enviada no grupo"
     />
+  );
+}
+
+// Botão SOS: precisa segurar 1 s (o anel enche) para não disparar sem querer.
+// Leitor de tela: a ação padrão abre uma confirmação.
+function SosButton({ onFire, onShortTap }) {
+  // O anel só mostra o progresso; quem dispara é o onLongPress (1 s)
+  const progress = useRef(new Animated.Value(0)).current;
+  const start = () => {
+    haptic.tap();
+    Animated.timing(progress, { toValue: 1, duration: SOS_HOLD_MS, useNativeDriver: false }).start();
+  };
+  const reset = () => {
+    progress.stopAnimation();
+    progress.setValue(0);
+  };
+  const a11y = async () => {
+    const ok = await confirm({ title: 'Enviar SOS?', message: 'O grupo recebe um pedido de ajuda com a sua posição.', confirmText: 'Enviar SOS', destructive: true });
+    if (ok) onFire();
+  };
+  return (
+    <Pressable
+      onPressIn={start}
+      onPressOut={reset}
+      onPress={onShortTap}
+      onLongPress={() => { reset(); onFire(); }}
+      delayLongPress={SOS_HOLD_MS}
+      style={styles.sos}
+      accessibilityRole="button"
+      accessibilityLabel="SOS. Segure por 1 segundo para pedir ajuda ao grupo"
+      accessibilityActions={[{ name: 'activate' }]}
+      onAccessibilityAction={a11y}
+    >
+      <Animated.View
+        style={[styles.sosFill, { width: progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]}
+      />
+      <Ionicons name="warning" size={14} color={colors.danger} />
+      <Text style={styles.sosText}>SOS</Text>
+    </Pressable>
   );
 }
 
@@ -530,6 +585,12 @@ const styles = themed((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 8, paddingRight: 14, paddingBottom: 10 },
   backBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  sos: {
+    flexDirection: 'row', alignItems: 'center', gap: 4, height: 44, paddingHorizontal: 10, overflow: 'hidden',
+    borderRadius: 22, borderWidth: 2, borderColor: colors.danger, backgroundColor: colors.dangerSoft,
+  },
+  sosFill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: colors.dangerSoft, opacity: 1 },
+  sosText: { fontFamily: fonts.display, fontSize: 18, letterSpacing: 1, color: colors.danger },
   groupThumb: { width: 42, height: 42, borderRadius: 10 },
   groupName: { fontFamily: fonts.display, fontSize: 22, color: colors.text, textTransform: 'uppercase', letterSpacing: 0.3 },
   moreBtn: {
@@ -583,12 +644,13 @@ const styles = themed((colors) => ({
   input: { color: colors.text, fontSize: 16, lineHeight: 21, fontFamily: fonts.body, paddingVertical: 11, outlineStyle: 'none' },
   inputBoxFocus: { borderColor: colors.focus, borderWidth: 2, paddingHorizontal: 13 },
   inputBoxOver: { borderColor: colors.danger, borderWidth: 2, paddingHorizontal: 13 },
-  quickRow: { gap: 8, paddingBottom: 10 },
+  quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingBottom: 10 },
   quickChip: {
-    flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14,
+    flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 10,
     borderRadius: radius.pill, borderWidth: 1, borderColor: colors.control, backgroundColor: colors.surface,
   },
   quickText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.text },
+  quickIcon: { width: 44, paddingHorizontal: 0, justifyContent: 'center' },
   membersBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingLeft: 10 },
   attachBtn: {
     width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: colors.control,
@@ -607,7 +669,7 @@ const styles = themed((colors) => ({
   sendBtn: { width: 46, height: 46, borderRadius: 14, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   packetRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 9, paddingHorizontal: 2 },
   packet: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 2 },
-  packetSeg: { flex: 1, height: 4, borderRadius: 1, backgroundColor: colors.lineStrong },
-  packetSegTail: { height: 7 },
-  packetSegOver: { height: 10 },
+  packetSeg: { flex: 1, height: 6, borderRadius: 1, backgroundColor: colors.lineStrong },
+  packetSegTail: { height: 9 },
+  packetSegOver: { height: 12 },
 }));
