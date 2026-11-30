@@ -6,6 +6,14 @@ export const groupsApi = {
   list: () => http.get('/groups?_sort=lastActivity&_order=desc'),
   getById: (id) => http.get(`/groups/${id}`),
   members: (groupId) => http.get(`/members?groupId=${groupId}`),
+  // Última posição conhecida do usuário (neste grupo ou, se não houver, em qualquer um)
+  async myPosition(groupId) {
+    const inGroup = await http.get(`/members?groupId=${groupId}&isMe=true`);
+    if (inGroup.length) return inGroup[0];
+    const any = await http.get('/members?isMe=true&_sort=updatedAt&_order=desc');
+    if (!any.length) throw new ApiError('Sua posição ainda não foi obtida pelo GPS.', { status: 404 });
+    return any[0];
+  },
 
   // POST
   create: (data) =>

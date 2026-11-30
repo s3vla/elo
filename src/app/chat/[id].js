@@ -1,6 +1,7 @@
 // Tela 4 — Chat do grupo
 // GET /groups/:id e /messages, POST /messages, DELETE /groups/:id (menu).
 // Mensagem que falha fica marcada e pode ser reenviada com um toque.
+// Anexo (clipe): foto da galeria ou "minha posição" (vira cartão de coordenadas).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Linking, Platform, Pressable,
@@ -10,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Path } from 'react-native-svg';
+import * as ImagePicker from 'expo-image-picker';
 import { groupsApi } from '../../api/groupsApi';
 import { messagesApi } from '../../api/messagesApi';
 import { deviceApi } from '../../api/deviceApi';
@@ -41,6 +43,8 @@ export default function ChatScreen() {
   const [error, setError] = useState(null);
   const [text, setText] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [attachOpen, setAttachOpen] = useState(false);
+  const [locating, setLocating] = useState(false);
 
   const load = useCallback(async () => {
     setStatus('loading');
@@ -67,10 +71,10 @@ export default function ChatScreen() {
   const bytes = byteLength(text);
   const overLimit = bytes > MAX_MESSAGE_BYTES;
 
-  const deliver = async (localId, body) => {
+  const deliver = async (localId, body, extra = {}) => {
     setMessages((prev) => prev.map((m) => (m.id === localId ? { ...m, state: 'sending' } : m)));
     try {
-      const saved = await messagesApi.send(id, me, body);
+      const saved = await messagesApi.send(id, me, body, extra);
       setMessages((prev) => prev.map((m) => (m.id === localId ? { ...saved, state: 'sent' } : m)));
       groupsApi.touch(id).catch(() => {});
     } catch (e) {
@@ -91,13 +95,61 @@ export default function ChatScreen() {
     }
     haptic.tap();
     const body = text.trim();
+    setText('');
+    post(body);
+  };
+
+  // Adiciona a mensagem na tela (otimista) e transmite
+  const post = (body, extra = {}) => {
     const localId = `local-${Date.now()}`;
     setMessages((prev) => [
       ...prev,
-      { id: localId, author: me, mine: true, text: body, createdAt: new Date().toISOString(), state: 'sending' },
+      { id: localId, author: me, mine: true, text: body, ...extra, createdAt: new Date().toISOString(), state: 'sending' },
     ]);
-    setText('');
-    deliver(localId, body);
+    deliver(localId, body, extra);
+  };
+
+  const openAttach = () => {
+    if (!radio) {
+      toast.show('Conecte um rádio para transmitir.', 'error');
+      return;
+    }
+    haptic.tap();
+    setAttachOpen((v) => !v);
+  };
+
+  const sendPhoto = async () => {
+    setAttachOpen(false);
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      toast.show('Permita o acesso às fotos para anexar.', 'error');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 0.3, // o rádio manda uma prévia comprimida
+      allowsEditing: true,
+      aspect: [16, 9],
+    });
+    if (result.canceled || !result.assets?.length) return;
+    haptic.tap();
+    post('', { imageUri: result.assets[0].uri });
+  };
+
+  const sendPosition = async () => {
+    setAttachOpen(false);
+    setLocating(true);
+    try {
+      const pos = await groupsApi.myPosition(id);
+      const lat = `${Math.abs(pos.lat).toFixed(4)}° ${pos.lat < 0 ? 'S' : 'N'}`;
+      const lng = `${Math.abs(pos.lng).toFixed(4)}° ${pos.lng < 0 ? 'O' : 'L'}`;
+      haptic.tap();
+      post(`Minha posição (±${pos.accuracy ?? '?'} m):\n${lat}, ${lng}`);
+    } catch (e) {
+      toast.show(e.message, 'error');
+    } finally {
+      setLocating(false);
+    }
   };
 
   const deleteGroup = async () => {
@@ -143,7 +195,7 @@ export default function ChatScreen() {
         {index === 0 ? <DayDivider label="Hoje" /> : null}
         <Pressable
           disabled={!failed}
-          onPress={() => { haptic.tap(); deliver(item.id, item.text); }}
+          onPress={() => { haptic.tap(); deliver(item.id, item.text, item.imageUri ? { imageUri: item.imageUri } : {}); }}
           style={[styles.msgRow, item.mine && { justifyContent: 'flex-end' }, grouped && { marginTop: -6 }]}
         >
           {!item.mine ? (
@@ -158,11 +210,15 @@ export default function ChatScreen() {
                 style={[
                   styles.bubble,
                   item.mine ? styles.bubbleMine : styles.bubbleOther,
-                  item.image && styles.bubbleImage,
+                  (item.image || item.imageUri) && styles.bubbleImage,
                   failed && styles.bubbleFailed,
                 ]}
               >
-                {item.image ? <Image source={images[item.image]} style={styles.photo} /> : null}
+                {item.imageUri ? (
+                  <Image source={{ uri: item.imageUri }} style={[styles.photo, failed && { opacity: 0.5 }]} />
+                ) : item.image ? (
+                  <Image source={images[item.image]} style={styles.photo} />
+                ) : null}
                 {item.text ? <Text style={styles.msgText}>{item.text}</Text> : null}
               </View>
             )}
@@ -223,7 +279,15 @@ export default function ChatScreen() {
           </>
         ) : null}
         <View style={{ flex: 1 }} />
-        <Text style={type.data}>CH-0{group.id}</Text>
+        <Pressable
+          onPress={() => router.push(`/configuracoes?tab=group&groupId=${id}`)}
+          hitSlop={10}
+          style={styles.membersBtn}
+          accessibilityLabel={`${group.members} membros. Ver posição dos membros`}
+        >
+          <Ionicons name="people-outline" size={16} color={colors.text} />
+          <Text style={[type.data, { color: colors.text }]}>{group.members}</Text>
+        </Pressable>
       </View>
 
       {menuOpen ? (
@@ -262,7 +326,38 @@ export default function ChatScreen() {
       />
 
       <View style={[styles.composer, { paddingBottom: insets.bottom + 8 }]}>
+        {attachOpen ? (
+          <View style={styles.attachSheet}>
+            <Pressable style={styles.attachItem} onPress={sendPhoto} accessibilityRole="button">
+              <View style={styles.attachIcon}><Ionicons name="image-outline" size={20} color={colors.primary} /></View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.menuText}>Foto da galeria</Text>
+                <Text style={type.data}>PRÉVIA COMPRIMIDA</Text>
+              </View>
+            </Pressable>
+            <View style={styles.menuRule} />
+            <Pressable style={styles.attachItem} onPress={sendPosition} accessibilityRole="button">
+              <View style={styles.attachIcon}><Ionicons name="locate-outline" size={20} color={colors.primary} /></View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.menuText}>Minha posição</Text>
+                <Text style={type.data}>ÚLTIMA LEITURA DO GPS</Text>
+              </View>
+            </Pressable>
+          </View>
+        ) : null}
         <View style={styles.inputRow}>
+          <Pressable
+            onPress={openAttach}
+            disabled={locating}
+            style={({ pressed }) => [styles.attachBtn, attachOpen && styles.attachBtnOn, pressed && { opacity: 0.7 }]}
+            accessibilityLabel="Anexar foto ou posição"
+          >
+            {locating ? (
+              <ActivityIndicator size="small" color={colors.primary} />
+            ) : (
+              <Ionicons name={attachOpen ? 'close' : 'attach'} size={22} color={attachOpen ? colors.primary : colors.text} />
+            )}
+          </Pressable>
           <View style={[styles.inputBox, overLimit && { borderColor: colors.danger }]}>
             <TextInput
               value={text}
@@ -397,6 +492,21 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface, paddingHorizontal: 14, justifyContent: 'center',
   },
   input: { color: colors.text, fontSize: 15, fontFamily: fonts.body, paddingVertical: 11 },
+  membersBtn: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  attachBtn: {
+    width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: colors.lineStrong,
+    backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center',
+  },
+  attachBtnOn: { borderColor: colors.primary },
+  attachSheet: {
+    marginBottom: 10, borderRadius: radius.md, borderWidth: 1, borderColor: colors.lineStrong,
+    backgroundColor: colors.surfaceAlt, paddingVertical: 4,
+  },
+  attachItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 11 },
+  attachIcon: {
+    width: 36, height: 36, borderRadius: 18, backgroundColor: colors.primarySoft,
+    alignItems: 'center', justifyContent: 'center',
+  },
   sendBtn: { width: 46, height: 46, borderRadius: 14, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   packetRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 9, paddingHorizontal: 2 },
   packet: { flex: 1, flexDirection: 'row', gap: 2 },
