@@ -60,7 +60,10 @@ const TextField = forwardRef(function TextField(
         {right}
       </View>
       {error ? (
-        <Text nativeID={errorId} style={styles.error} accessibilityLiveRegion="polite">{error}</Text>
+        <View style={styles.errorRow}>
+          <Ionicons name="alert-circle" size={15} color={colors.danger} accessibilityElementsHidden />
+          <Text nativeID={errorId} style={styles.error} accessibilityLiveRegion="polite">{error}</Text>
+        </View>
       ) : null}
       {hint ? <Text nativeID={hintId} style={[styles.hint, error && { marginTop: 4 }]}>{hint}</Text> : null}
     </View>
@@ -88,6 +91,7 @@ const styles = themed((colors) => ({
   alert: { marginRight: 8 },
   input: { flex: 1, minWidth: 0, color: colors.text, fontFamily: fonts.body, fontSize: 16, paddingVertical: 13, paddingRight: 14, outlineStyle: 'none' },
   inputMulti: { minHeight: 86, textAlignVertical: 'top' },
-  error: { ...type.error, marginTop: 7 },
+  errorRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 5, marginTop: 7 },
+  error: { ...type.error, fontFamily: fonts.bodySemi, flex: 1 },
   hint: { ...type.small, marginTop: 7 },
 }));

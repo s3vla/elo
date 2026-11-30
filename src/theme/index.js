@@ -155,7 +155,7 @@ export const type = themed((c) => ({
   title: { fontFamily: fonts.bodySemi, fontSize: 16, color: c.text },
   body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 23, color: c.text },
   small: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: c.textMuted }, // dicas e ajuda
-  error: { fontFamily: fonts.bodyMedium, fontSize: 14, lineHeight: 19, color: c.danger }, // erro de campo
+  error: { fontFamily: fonts.bodySemi, fontSize: 14, lineHeight: 19, color: c.danger }, // erro de campo (sempre com ícone)
   // Instrumento (mono): só leituras, rótulos curtos e metadados. Piso de 12 px.
   // Rótulo de seção/campo: sans, sem caixa alta (o mono fica reservado para leituras e dados)
   label: { fontFamily: fonts.bodySemi, fontSize: 13, letterSpacing: 0.2, color: c.textMuted },

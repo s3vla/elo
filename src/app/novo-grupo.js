@@ -371,7 +371,7 @@ const styles = themed((colors) => ({
   },
   sectionRule: { flex: 1, height: 1, backgroundColor: colors.line },
   twoCols: { gap: 0 },
-  dateChips: { flexDirection: 'row', gap: 8, marginBottom: 18 },
+  dateChips: { flexDirection: 'row', gap: 8, marginTop: 4, marginBottom: 18 },
   dateChip: {
     minHeight: 44, paddingHorizontal: 14, justifyContent: 'center', borderRadius: radius.pill,
     borderWidth: 1, borderColor: colors.control, backgroundColor: colors.surface,

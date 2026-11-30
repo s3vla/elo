@@ -369,7 +369,7 @@ export default function ChatScreen() {
       </View>
 
       {inviteOpen && group.inviteCode ? (
-        <InvitePanel code={group.inviteCode} onClose={() => setInviteOpen(false)} onCopied={() => say('Convite copiado. Mande pelo rádio ou por mensagem.', 'success')} />
+        <InvitePanel code={group.inviteCode} onClose={() => setInviteOpen(false)} onCopied={() => { setInviteOpen(false); say('Convite copiado. Mande pelo rádio ou por mensagem.', 'success'); }} />
       ) : null}
 
       {/* Telemetria do canal */}

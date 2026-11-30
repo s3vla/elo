@@ -169,39 +169,7 @@ function DeviceTab() {
 
   return (
     <View>
-      <ScreenMode />
-
-      <QuickEditor profile={profile} onSaved={setProfile} />
-
-      <Text style={[styles.label, { marginTop: 28 }]}>Seu nome no grupo</Text>
-      <View style={[styles.field, nameError && styles.fieldError]}>
-        <TextInput
-          value={name}
-          onChangeText={(t) => { setName(t); if (nameError) setNameError(null); }}
-          style={styles.fieldInput}
-          maxLength={20}
-          onSubmitEditing={saveName}
-          accessibilityLabel="Seu nome"
-          selectionColor={colors.primary}
-        />
-        {savingName ? (
-          <ActivityIndicator color={colors.primary} />
-        ) : dirty ? (
-          <Pressable onPress={saveName} hitSlop={10} style={styles.saveChip} accessibilityLabel="Salvar nome">
-            <Text style={styles.saveText}>Salvar</Text>
-          </Pressable>
-        ) : (
-          <Ionicons name="pencil" size={16} color={colors.textFaint} />
-        )}
-      </View>
-      {nameError ? (
-        <View style={styles.errorRow}>
-          <Ionicons name="alert-circle" size={14} color={colors.danger} />
-          <Text style={styles.error}>{nameError}</Text>
-        </View>
-      ) : null}
-
-      <Text style={[styles.label, { marginTop: 28 }]}>Rádio pareado</Text>
+      <Text style={styles.label}>Rádio pareado</Text>
       <View style={[styles.instrument, !connected && { borderColor: colors.line }]}>
         <View style={styles.instTop}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: -6 }}>
@@ -288,6 +256,39 @@ function DeviceTab() {
         })}
       </View>
 
+      <Text style={[styles.label, { marginTop: 28 }]}>Seu nome no grupo</Text>
+      <View style={[styles.field, nameError && styles.fieldError]}>
+        <TextInput
+          value={name}
+          onChangeText={(t) => { setName(t); if (nameError) setNameError(null); }}
+          style={styles.fieldInput}
+          maxLength={20}
+          onSubmitEditing={saveName}
+          accessibilityLabel="Seu nome"
+          selectionColor={colors.primary}
+        />
+        {savingName ? (
+          <ActivityIndicator color={colors.primary} />
+        ) : dirty ? (
+          <Pressable onPress={saveName} hitSlop={10} style={styles.saveChip} accessibilityLabel="Salvar nome">
+            <Text style={styles.saveText}>Salvar</Text>
+          </Pressable>
+        ) : (
+          <Ionicons name="pencil" size={16} color={colors.textFaint} />
+        )}
+      </View>
+      {nameError ? (
+        <View style={styles.errorRow}>
+          <Ionicons name="alert-circle" size={14} color={colors.danger} />
+          <Text style={styles.error}>{nameError}</Text>
+        </View>
+      ) : null}
+
+      <View style={{ marginTop: 28 }}>
+        <ScreenMode />
+      </View>
+
+      <QuickEditor profile={profile} onSaved={setProfile} />
     </View>
   );
 }
@@ -385,7 +386,13 @@ function QuickEditor({ profile, onSaved }) {
         />
       ))}
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
-        <Button variant="ghost" title="Padrão" onPress={() => setTexts(QUICK_DEFAULTS)} style={{ flex: 1 }} />
+        <Button
+          variant="ghost"
+          title="Padrão"
+          onPress={() => setTexts(QUICK_DEFAULTS)}
+          disabled={texts.every((t, i) => t === QUICK_DEFAULTS[i])}
+          style={{ flex: 1 }}
+        />
         <Button title="Salvar" onPress={save} loading={saving} disabled={!dirty || !valid} style={{ flex: 1 }} />
       </View>
     </View>
@@ -403,6 +410,7 @@ function Cell({ label, value }) {
 
 // ---------------- Grupo ----------------
 const INTERVALS = [15, 30, 60, 120, 300];
+const DIRECTIONS = { N: 'o norte', NE: 'o nordeste', L: 'o leste', SE: 'o sudeste', S: 'o sul', SO: 'o sudoeste', O: 'o oeste', NO: 'o noroeste' };
 const shortInterval = (s) => (s < 60 ? `${s}s` : `${s / 60}min`);
 const longInterval = (s) => (s < 60 ? `${s} segundos` : s === 60 ? '1 minuto' : `${s / 60} minutos`);
 
@@ -520,14 +528,19 @@ export function GroupTab({ groupId }) {
                 <View style={styles.memberMeta}>
                   {stale ? <Ionicons name="time-outline" size={14} color={colors.warning} /> : null}
                   <Text style={[type.data, stale && { color: colors.warning }]}>
-                    {stale ? `Última posição há ${timeShort(m.updatedAt)}` : `±${m.accuracy} m · há ${timeShort(m.updatedAt)}`}
+                    {stale ? `Posição há ${timeShort(m.updatedAt)}` : `±${m.accuracy} m · há ${timeShort(m.updatedAt)}`}
                   </Text>
                 </View>
+                {dist !== null ? (
+                  <View style={styles.memberMeta} accessibilityLabel={`Direção: ${DIRECTIONS[bearing(me, m)]}`}>
+                    <Ionicons name="compass-outline" size={14} color={colors.textMuted} />
+                    <Text style={type.data}>Para {DIRECTIONS[bearing(me, m)]}</Text>
+                  </View>
+                ) : null}
               </View>
               <View style={{ alignItems: 'flex-end', gap: 6 }}>
                 <Text style={[styles.dist, (stale || myStale) && dist !== null && styles.distOld]}>
                   {dist !== null ? `${stale || myStale ? '~' : ''}${formatDistance(dist)}` : m.isMe ? '' : '—'}
-                  {dist !== null ? <Text style={styles.bearing}>  {bearing(me, m)}</Text> : null}
                 </Text>
                 {m.isMe ? null : <Pressable
                   style={({ pressed }) => [styles.mapBtn, pressed && { backgroundColor: colors.primarySoft }]}
@@ -587,7 +600,7 @@ export function GroupTab({ groupId }) {
       </View>
       <Text style={styles.hint}>Intervalos curtos gastam mais bateria do rádio.</Text>
 
-      <Button
+      {myStale ? null : <Button
         variant="ghost"
         title="Transmitir posição agora"
         onPress={sendNow}
@@ -595,7 +608,7 @@ export function GroupTab({ groupId }) {
         disabled={!on}
         icon={<Ionicons name="navigate" size={18} color={on ? colors.primary : colors.textFaint} />}
         style={{ marginTop: 16 }}
-      />
+      />}
 
     </View>
   );
@@ -643,7 +656,7 @@ const styles = themed((colors) => ({
     borderRadius: radius.sm, borderWidth: 1, borderColor: colors.primaryLine,
   },
   mapText: { ...type.label, color: colors.primary },
-  memberMeta: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  memberMeta: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
   bearing: { fontFamily: fonts.mono, fontSize: 13, color: colors.textMuted },
   scanText: { ...type.label, color: colors.primary },
   list: { borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, overflow: 'hidden' },

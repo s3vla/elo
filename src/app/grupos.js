@@ -45,13 +45,15 @@ export default function GroupsScreen() {
   const theme = useThemeName();
   const insets = useSafeAreaInsets();
   const toast = useToast();
+  // Avisos embaixo, acima do botão Novo grupo: no topo cobririam o título e Sol/Ajuda/Ajustes
+  const say = (msg, kind, opts = {}) => toast.show(msg, kind, { bottom: 100, ...opts });
 
   // Troca rápida escuro/sol, salva no perfil (PATCH /profile)
   const toggleTheme = async () => {
     haptic.tap();
     const next = theme === 'sol' ? 'dark' : 'sol';
     applyTheme(next);
-    try { await deviceApi.updateProfile({ theme: next }); } catch (e) { applyTheme(theme); toast.show(e.message, 'error'); }
+    try { await deviceApi.updateProfile({ theme: next }); } catch (e) { applyTheme(theme); say(e.message, 'error'); }
   };
 
   const [groups, setGroups] = useState([]);
@@ -121,9 +123,9 @@ export default function GroupsScreen() {
     try {
       await groupsApi.remove(group.id);
       setGroups((prev) => prev.filter((g) => g.id !== group.id));
-      toast.show(`"${group.name}" foi excluído.`);
+      say(`"${group.name}" foi excluído.`);
     } catch (e) {
-      toast.show(e.message, 'error');
+      say(e.message, 'error');
     } finally {
       setDeletingId(null);
     }
@@ -152,10 +154,10 @@ export default function GroupsScreen() {
     setGroups((prev) => prev.map((g) => (g.id === group.id ? { ...g, pinned } : g)));
     try {
       await groupsApi.setPinned(group.id, pinned);
-      toast.show(pinned ? `"${group.name}" fixado no topo.` : `"${group.name}" desafixado.`);
+      say(pinned ? `"${group.name}" fixado no topo.` : `"${group.name}" desafixado.`);
     } catch (e) {
       setGroups((prev) => prev.map((g) => (g.id === group.id ? { ...g, pinned: !pinned } : g)));
-      toast.show(e.message, 'error');
+      say(e.message, 'error');
     }
   };
 
