@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { groupsApi } from '../api/groupsApi';
 import { deviceApi } from '../api/deviceApi';
 import RadioCard from '../components/RadioCard';
+import Button from '../components/Button';
 import Topo from '../components/Topo';
 import { EmptyView, ErrorView, LoadingView } from '../components/StateView';
 import { useToast } from '../components/Toast';
@@ -187,14 +188,6 @@ export default function GroupsScreen() {
 
         <View style={styles.sectionRow}>
           <Text style={type.label}>Seus grupos</Text>
-          <Pressable
-            onPress={() => router.push('/novo-grupo')}
-            hitSlop={10}
-            style={({ pressed }) => [styles.newBtn, pressed && { opacity: 0.7 }]}
-          >
-            <Ionicons name="add" size={16} color={colors.primary} />
-            <Text style={styles.newGroup}>Novo grupo</Text>
-          </Pressable>
         </View>
       </View>
     </View>
@@ -205,27 +198,39 @@ export default function GroupsScreen() {
     const deleting = deletingId === item.id;
     const dep = departureLabel(item.departureDate);
     return (
-      <Pressable
-        style={({ pressed }) => [styles.row, (pressed || deleting) && { opacity: 0.6, transform: [{ scale: 0.99 }] }]}
-        onPress={() => router.push(`/chat/${item.id}`)}
-        onLongPress={() => onDelete(item)}
-        accessibilityLabel={`${item.name}, ${STATUS_LABEL[st]}, ${timeShort(item.lastActivity)}`}
-        delayLongPress={350}
-        disabled={deleting}
-        accessibilityHint="Toque para abrir o chat. Segure para excluir."
-      >
-        <Image source={images[item.image] ?? images.thumb1} style={styles.thumb} />
-        <View style={{ flex: 1 }}>
-          <Text style={styles.rowTitle} numberOfLines={1}>{item.name}</Text>
-          <Text style={styles.rowMeta} numberOfLines={1}>
-            {item.members}/{item.maxMembers ?? '—'} MEMB{dep ? `  ·  ${dep}` : ''}
-          </Text>
-        </View>
-        <View style={styles.rowRight}>
-          <StatusMark status={st} />
-          <Text style={styles.rowTime}>{deleting ? 'apagando…' : timeShort(item.lastActivity)}</Text>
-        </View>
-      </Pressable>
+      <View style={[styles.row, deleting && { opacity: 0.6 }]}>
+        <Pressable
+          style={({ pressed }) => [styles.rowMain, pressed && { opacity: 0.7 }]}
+          onPress={() => router.push(`/chat/${item.id}`)}
+          onLongPress={() => onDelete(item)}
+          delayLongPress={450}
+          disabled={deleting}
+          accessibilityRole="button"
+          accessibilityLabel={`${item.name}, ${STATUS_LABEL[st]}, ${timeShort(item.lastActivity)}`}
+          accessibilityHint="Abre o chat do grupo"
+        >
+          <Image source={images[item.image] ?? images.thumb1} style={styles.thumb} accessibilityIgnoresInvertColors />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.rowTitle} numberOfLines={1}>{item.name}</Text>
+            <Text style={styles.rowMeta} numberOfLines={1}>
+              {item.members}/{item.maxMembers ?? '—'} MEMB{dep ? `  ·  ${dep}` : ''}
+            </Text>
+          </View>
+          <View style={styles.rowRight}>
+            <StatusMark status={st} />
+            <Text style={styles.rowTime}>{deleting ? 'apagando…' : timeShort(item.lastActivity)}</Text>
+          </View>
+        </Pressable>
+        <Pressable
+          onPress={() => onDelete(item)}
+          disabled={deleting}
+          style={({ pressed }) => [styles.rowDelete, pressed && { backgroundColor: colors.dangerSoft }]}
+          accessibilityRole="button"
+          accessibilityLabel={`Excluir ${item.name}`}
+        >
+          <Ionicons name="trash-outline" size={18} color={colors.textMuted} />
+        </Pressable>
+      </View>
     );
   };
 
@@ -251,17 +256,22 @@ export default function GroupsScreen() {
         renderItem={renderItem}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
-        ListFooterComponent={
-          status === 'ready' && visible.length > 0 ? (
-            <Text style={styles.tip}>Segure um grupo para excluir</Text>
-          ) : null
-        }
-        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 104 }}
         keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} />
         }
       />
+
+      {/* Ação principal fixa na zona do polegar */}
+      <View style={[styles.dock, { paddingBottom: insets.bottom + 14 }]} pointerEvents="box-none">
+        <LinearGradient colors={[scrim(0), colors.bg]} locations={[0, 0.45]} style={StyleSheet.absoluteFill} pointerEvents="none" />
+        <Button
+          title="Novo grupo"
+          onPress={() => router.push('/novo-grupo')}
+          icon={<Ionicons name="add" size={22} color={colors.onPrimary} />}
+        />
+      </View>
     </View>
   );
 }
@@ -282,44 +292,45 @@ const styles = themed((colors) => ({
     justifyContent: 'space-between', alignItems: 'center', marginTop: 52,
   },
   iconBtn: {
-    width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center',
+    width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
     backgroundColor: colors.surfaceGlass, borderWidth: 1, borderColor: colors.control,
   },
   title: { ...type.h1, fontSize: 64, lineHeight: 62, marginTop: 4 },
   pad: { paddingHorizontal: 24 },
   search: {
-    flexDirection: 'row', alignItems: 'center', gap: 10, height: 46,
+    flexDirection: 'row', alignItems: 'center', gap: 10, height: 48,
     paddingHorizontal: 14, borderRadius: radius.md, backgroundColor: colors.surface,
     borderWidth: 1, borderColor: colors.control,
   },
-  searchInput: { flex: 1, color: colors.text, fontSize: 15, fontFamily: fonts.body, outlineStyle: 'none' },
+  searchInput: { flex: 1, alignSelf: 'stretch', color: colors.text, fontSize: 16, fontFamily: fonts.body, outlineStyle: 'none' },
   segment: {
     flexDirection: 'row', marginTop: 12, padding: 3, borderRadius: radius.md,
     backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line,
   },
   segItem: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-    paddingVertical: 8, borderRadius: 9,
+    minHeight: 44, borderRadius: 9,
   },
   segItemOn: { backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.lineStrong },
   segText: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.textMuted },
   segTextOn: { color: colors.text },
   segCount: { ...type.meta, color: colors.textFaint },
   sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 26, marginBottom: 12 },
-  newBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  newGroup: { color: colors.primary, fontFamily: fonts.displaySemi, fontSize: 16, letterSpacing: 0.6, textTransform: 'uppercase' },
   row: {
-    flexDirection: 'row', alignItems: 'center', marginHorizontal: 24, marginBottom: 10,
-    paddingVertical: 10, paddingRight: 12, paddingLeft: 12, borderRadius: radius.md,
-    backgroundColor: colors.surfaceGlass, borderWidth: 1, borderColor: colors.line,
+    flexDirection: 'row', alignItems: 'stretch', marginHorizontal: 24, marginBottom: 10, borderRadius: radius.md,
+    backgroundColor: colors.surfaceGlass, borderWidth: 1, borderColor: colors.line, overflow: 'hidden',
   },
+  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingLeft: 12, paddingRight: 8 },
+  rowDelete: {
+    width: 48, alignItems: 'center', justifyContent: 'center', borderLeftWidth: 1, borderLeftColor: colors.line,
+  },
+  dock: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 24, paddingTop: 28 },
   thumb: { width: 54, height: 54, borderRadius: 10, marginRight: 12 },
   rowTitle: { fontFamily: fonts.bodySemi, color: colors.text, fontSize: 16 },
   rowMeta: { ...type.meta, marginTop: 5, letterSpacing: 0.4 },
-  rowRight: { alignItems: 'flex-end', justifyContent: 'space-between', alignSelf: 'stretch', paddingVertical: 4 },
+  rowRight: { alignItems: 'flex-end', justifyContent: 'space-between', alignSelf: 'stretch', paddingVertical: 4, marginLeft: 10 },
   mark: { width: 9, height: 9, borderRadius: 5 },
   markRing: { backgroundColor: 'transparent', borderWidth: 2, borderColor: colors.warning },
   markDash: { width: 10, height: 3, borderRadius: 2, marginVertical: 3, backgroundColor: colors.idle },
   rowTime: { ...type.meta },
-  tip: { ...type.small, textAlign: 'center', marginTop: 10 },
 }));

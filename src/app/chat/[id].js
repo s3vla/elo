@@ -250,17 +250,17 @@ export default function ChatScreen() {
     <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Topo opacity={0.07} color={colors.topo} />
       <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
-        <Pressable onPress={back} hitSlop={12} accessibilityLabel="Voltar">
+        <Pressable onPress={back} style={styles.backBtn} accessibilityRole="button" accessibilityLabel="Voltar">
           <Ionicons name="arrow-back" size={26} color={colors.text} />
         </Pressable>
         <Image source={images[group.image] ?? images.thumb1} style={styles.groupThumb} />
         <View style={{ flex: 1 }}>
           <Text style={styles.groupName} numberOfLines={1}>{group.name}</Text>
-          <Text style={type.data}>{group.members} membros · {group.destination}</Text>
+          <Text style={type.data} numberOfLines={1}>{group.destination}</Text>
         </View>
         <Pressable
           onPress={() => { haptic.tap(); setMenuOpen((v) => !v); }}
-          hitSlop={12}
+          accessibilityRole="button"
           accessibilityLabel="Mais opções"
           style={styles.moreBtn}
         >
@@ -284,12 +284,12 @@ export default function ChatScreen() {
         <View style={{ flex: 1 }} />
         <Pressable
           onPress={() => router.push(`/configuracoes?tab=group&groupId=${id}`)}
-          hitSlop={10}
           style={styles.membersBtn}
+          accessibilityRole="button"
           accessibilityLabel={`${group.members} membros. Ver posição dos membros`}
         >
           <Ionicons name="people-outline" size={16} color={colors.text} />
-          <Text style={[type.data, { color: colors.text }]}>{group.members}</Text>
+          <Text style={[type.data, { color: colors.text }]}>{group.members} membros</Text>
         </Pressable>
       </View>
 
@@ -453,15 +453,16 @@ function CoordCard({ coords, mine }) {
 
 const styles = themed((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingBottom: 12 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 8, paddingRight: 14, paddingBottom: 10 },
+  backBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   groupThumb: { width: 42, height: 42, borderRadius: 10 },
   groupName: { fontFamily: fonts.display, fontSize: 22, color: colors.text, textTransform: 'uppercase', letterSpacing: 0.3 },
   moreBtn: {
-    width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: colors.control,
+    width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.control,
     alignItems: 'center', justifyContent: 'center',
   },
   telemetry: {
-    flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 18, paddingVertical: 8,
+    flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 18, paddingRight: 14,
     borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, backgroundColor: colors.surfaceGlass,
   },
   deadDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.danger, marginHorizontal: 4 },
@@ -504,7 +505,7 @@ const styles = themed((colors) => ({
     backgroundColor: colors.surface, paddingHorizontal: 14, justifyContent: 'center',
   },
   input: { color: colors.text, fontSize: 15, fontFamily: fonts.body, paddingVertical: 11, outlineStyle: 'none' },
-  membersBtn: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  membersBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingLeft: 10 },
   attachBtn: {
     width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: colors.control,
     backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center',

@@ -319,8 +319,8 @@ const styles = themed((colors) => ({
   sectionRule: { flex: 1, height: 1, backgroundColor: colors.line },
   twoCols: { flexDirection: 'row', gap: 12 },
   stepBtn: {
-    width: 34, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', marginVertical: 6,
-    borderRadius: 8, marginHorizontal: 4,
+    width: 44, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', marginVertical: 4,
+    borderRadius: 8, marginHorizontal: 2,
   },
   paste: {
     alignSelf: 'stretch', justifyContent: 'center', paddingHorizontal: 16,

@@ -26,7 +26,7 @@ export default function SheetHeader({ eyebrow, title, onClose }) {
 const styles = themed((colors) => ({
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 16, marginBottom: 24 },
   close: {
-    width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.control,
+    width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.control,
     alignItems: 'center', justifyContent: 'center', marginBottom: 4,
   },
 }));

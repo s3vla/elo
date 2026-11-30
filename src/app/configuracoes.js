@@ -21,6 +21,7 @@ import { EmptyView, ErrorView, LoadingView } from '../components/StateView';
 import { useToast } from '../components/Toast';
 import { validateDisplayName } from '../validation/messageValidator';
 import { timeShort } from '../utils/format';
+import { confirm } from '../utils/confirm';
 import {
   bearing, distanceMeters, formatDistance, haptic, RADIO_FREQ, signalInfo,
 } from '../utils/field';
@@ -114,6 +115,14 @@ function DeviceTab() {
 
   const connect = async (radio) => {
     if (radio.connected) return;
+    if (connected) {
+      const ok = await confirm({
+        title: `Usar ${radio.name}?`,
+        message: `${connected.name} será desconectado. Mensagens em envio podem falhar durante a troca.`,
+        confirmText: `Usar ${radio.name}`,
+      });
+      if (!ok) return;
+    }
     haptic.tap();
     setBusyRadio(radio.id);
     try {
@@ -128,6 +137,13 @@ function DeviceTab() {
   };
 
   const disconnect = async () => {
+    const ok = await confirm({
+      title: `Desconectar ${connected.name}?`,
+      message: 'Sem rádio você não envia nem recebe mensagens do grupo até conectar de novo.',
+      confirmText: 'Desconectar',
+      destructive: true,
+    });
+    if (!ok) return;
     setBusyRadio(connected.id);
     try {
       await deviceApi.setRadioConnected(connected, false);
@@ -194,18 +210,24 @@ function DeviceTab() {
         </View>
       </View>
       {connected ? (
-        <Button
-          variant="ghost"
-          title="Desconectar"
+        <Pressable
           onPress={disconnect}
-          loading={busyRadio === connected.id}
-          style={{ marginTop: 12 }}
-        />
+          disabled={busyRadio !== null}
+          style={({ pressed }) => [styles.disconnect, pressed && { opacity: 0.6 }]}
+          accessibilityRole="button"
+        >
+          {busyRadio === connected.id ? (
+            <ActivityIndicator size="small" color={colors.textMuted} />
+          ) : (
+            <Ionicons name="power" size={16} color={colors.textMuted} />
+          )}
+          <Text style={styles.disconnectText}>Desconectar rádio</Text>
+        </Pressable>
       ) : null}
 
       <View style={[styles.labelRow, { marginTop: 30 }]}>
         <Text style={styles.label}>Rádios por perto · {radios.length}</Text>
-        <Pressable onPress={scan} disabled={scanning} hitSlop={10} style={styles.scanBtn} accessibilityLabel="Buscar rádios novamente">
+        <Pressable onPress={scan} disabled={scanning} style={styles.scanBtn} accessibilityRole="button" accessibilityLabel="Procurar rádios por perto">
           {scanning ? <ActivityIndicator size="small" color={colors.primary} /> : <Ionicons name="refresh" size={14} color={colors.primary} />}
           <Text style={styles.scanText}>{scanning ? 'Procurando' : 'Procurar'}</Text>
         </Pressable>
@@ -444,7 +466,9 @@ function GroupTab({ groupId }) {
               <View style={{ alignItems: 'flex-end', gap: 6 }}>
                 <Text style={styles.dist}>{dist !== null ? formatDistance(dist) : '—'}</Text>
                 <Pressable
-                  hitSlop={8}
+                  style={styles.mapLink}
+                  accessibilityRole="link"
+                  accessibilityLabel={`Ver ${m.name} no mapa`}
                   onPress={() => Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${m.lat},${m.lng}`)}
                 >
                   <Text style={[type.data, { color: colors.primary }]}>
@@ -493,7 +517,10 @@ const styles = themed((colors) => ({
   instGrid: { flexDirection: 'row', marginTop: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.line },
   cellLabel: { ...type.label, color: colors.textFaint, marginBottom: 3 },
   cellValue: { fontFamily: fonts.monoMedium, fontSize: 15, color: colors.text },
-  scanBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },
+  scanBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingLeft: 12, marginTop: -12, marginBottom: -2 },
+  disconnect: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, marginTop: 6 },
+  disconnectText: { ...type.label, color: colors.textMuted },
+  mapLink: { minHeight: 32, justifyContent: 'center', paddingLeft: 8 },
   scanText: { ...type.label, color: colors.primary },
   list: { borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, overflow: 'hidden' },
   listRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 14 },
