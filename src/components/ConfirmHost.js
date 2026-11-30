@@ -47,7 +47,7 @@ export default function ConfirmHost() {
             accessibilityRole="button"
             autoFocus
           >
-            {req.destructive ? <Ionicons name="trash-outline" size={16} color={colors.onDanger} /> : null}
+            {req.destructive ? <Ionicons name="remove-circle-outline" size={16} color={colors.onDanger} /> : null}
             <Text style={[styles.okText, { color: req.destructive ? colors.onDanger : colors.onPrimary }]}>{req.confirmText}</Text>
           </Pressable>
         </View>

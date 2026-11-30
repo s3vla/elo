@@ -108,4 +108,4 @@ Referências: Gaia GPS, Garmin inReach, Arc'teryx e painéis da Teenage Engineer
 6. Ajustes: rádio em primeiro lugar, trocar de rádio (PUT), desconectar → "Criar grupo" vira "Conectar rádio".
    Em "Versões de firmware", consultar a API pública de releases do GitHub (REST externo; sem internet
    mostra a última consulta).
-7. Segurar um grupo → confirmar exclusão (DELETE).
+7. ⋮ ou segurar um grupo → "Remover" (DELETE na API de demonstração; no rádio, o canal só sai deste aparelho).

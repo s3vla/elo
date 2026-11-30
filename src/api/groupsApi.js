@@ -25,6 +25,12 @@ export const groupsApi = {
       inviteCode: makeInviteCode(data.name),
     }),
 
+  // Prévia do convite: mostra qual canal será adicionado antes de gravar no rádio
+  async previewInvite(code) {
+    const found = await http.get(`/groups?inviteCode=${encodeURIComponent(code)}`);
+    return found[0] ?? null;
+  },
+
   // GET + PATCH: procura o convite e incrementa os membros do grupo
   async joinByInvite(code) {
     const found = await http.get(`/groups?inviteCode=${encodeURIComponent(code)}`);

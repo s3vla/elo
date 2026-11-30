@@ -1,7 +1,7 @@
 // Tela 3 — Novo grupo (abas "Criar grupo" e "Entrar em grupo")
 // Criar: formulário com 6 campos validados -> POST /groups
 // Entrar: convite validado -> GET /groups?inviteCode + PATCH /groups/:id
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
@@ -295,6 +295,19 @@ function JoinForm({ radio, radioBlock, onDone }) {
   const [invite, setInvite] = useState('');
   const [error, setError] = useState(null);
   const [joining, setJoining] = useState(false);
+  const [preview, setPreview] = useState(null); // { status: 'loading' | 'found' | 'missing', group }
+
+  // Prévia (RF-09): assim que o link é válido, mostra qual canal será adicionado
+  useEffect(() => {
+    const { code } = validateInvite(invite);
+    if (!code) { setPreview(null); return undefined; }
+    let alive = true;
+    setPreview({ status: 'loading' });
+    groupsApi.previewInvite(code)
+      .then((g) => { if (alive) setPreview(g ? { status: 'found', group: g } : { status: 'missing' }); })
+      .catch(() => { if (alive) setPreview(null); });
+    return () => { alive = false; };
+  }, [invite]);
 
   const paste = async () => {
     haptic.tap();
@@ -348,9 +361,28 @@ function JoinForm({ radio, radioBlock, onDone }) {
           </Pressable>
         }
       />
+      {preview ? (
+        <View style={styles.preview} accessibilityLiveRegion="polite">
+          {preview.status === 'loading' ? (
+            <Text style={type.small}>Lendo o convite…</Text>
+          ) : preview.status === 'missing' ? (
+            <View style={styles.previewRow}>
+              <Ionicons name="alert-circle" size={16} color={colors.danger} />
+              <Text style={[type.small, { flex: 1, color: colors.text }]}>Nenhum grupo com este convite.</Text>
+            </View>
+          ) : (
+            <>
+              <Text style={type.label}>Canal que será adicionado</Text>
+              <Text style={styles.previewName}>{preview.group.name}</Text>
+              <Text style={type.small}>{preview.group.destination}</Text>
+              <Text style={[type.small, { marginTop: 6 }]}>Entra como canal extra no seu rádio; os outros grupos continuam.</Text>
+            </>
+          )}
+        </View>
+      ) : null}
       {radioBlock}
       <Button
-        title={radio ? 'Entrar no grupo' : 'Conectar rádio'}
+        title={radio ? (preview?.status === 'found' ? `Entrar em ${preview.group.name}` : 'Entrar no grupo') : 'Conectar rádio'}
         onPress={radio ? submit : () => router.push('/configuracoes')}
         loading={joining}
         variant={radio ? 'primary' : 'ghost'}
@@ -381,6 +413,12 @@ const styles = themed((colors) => ({
     width: 48, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', marginVertical: 4,
     borderRadius: 8,
   },
+  preview: {
+    padding: 14, marginBottom: 18, borderRadius: radius.md, borderWidth: 1, borderColor: colors.control,
+    backgroundColor: colors.surface, gap: 2,
+  },
+  previewRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  previewName: { fontFamily: fonts.display, fontSize: 22, color: colors.text, textTransform: 'uppercase' },
   paste: {
     alignSelf: 'stretch', justifyContent: 'center', paddingHorizontal: 16,
     borderLeftWidth: 1, borderLeftColor: colors.line,

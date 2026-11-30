@@ -40,7 +40,7 @@ const db = {
     { id: 2, groupId: 1, author: 'Giandro', mine: true, text: 'Beleza! Estamos chegando em 20 minutos.', createdAt: ago(6) },
     { id: 3, groupId: 1, author: 'Mariana', mine: false, text: 'Aqui o sinal está forte.', createdAt: ago(5) },
     { id: 4, groupId: 1, author: 'Giandro', mine: true, text: 'Vamos parar no mirante para o grupo se juntar.', createdAt: ago(4) },
-    { id: 5, groupId: 1, author: 'Rafa', mine: false, text: 'Coordenadas do local:\n29.6941° S, 51.1234° W', createdAt: ago(3) },
+    { id: 5, groupId: 1, author: 'Rafa', mine: false, text: '', type: 'position', lat: -29.6958, lng: -51.1262, accuracy: 8, createdAt: ago(3) },
     { id: 6, groupId: 2, author: 'Mariana', mine: false, text: 'Saímos às 6h do estacionamento.', createdAt: ago(15) },
   ],
   radios: [

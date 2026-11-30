@@ -123,9 +123,9 @@ export default function GroupsScreen() {
   const onDelete = async (group) => {
     haptic.tap();
     const ok = await confirm({
-      title: 'Excluir grupo',
-      message: `"${group.name}" e todas as mensagens serão apagados para todos os membros.`,
-      confirmText: 'Excluir',
+      title: 'Remover grupo?',
+      message: `"${group.name}" sai deste celular e do seu rádio. Quem tem o convite continua no canal e pode seguir conversando.`,
+      confirmText: 'Remover',
       destructive: true,
     });
     if (!ok) return;
@@ -133,7 +133,7 @@ export default function GroupsScreen() {
     try {
       await groupsApi.remove(group.id);
       setGroups((prev) => prev.filter((g) => g.id !== group.id));
-      say(`"${group.name}" foi excluído.`);
+      say(`"${group.name}" removido deste celular.`);
     } catch (e) {
       say(e.message, 'error');
     } finally {
@@ -277,8 +277,8 @@ export default function GroupsScreen() {
           disabled={deleting}
           accessibilityRole="button"
           accessibilityLabel={`${item.name}, ${STATUS_LABEL[st]}, ${timeShort(item.lastActivity)}`}
-          accessibilityHint="Abre o chat do grupo. Segure para excluir."
-          accessibilityActions={[{ name: 'activate' }, { name: 'delete', label: `Excluir ${item.name}` }]}
+          accessibilityHint="Abre o chat do grupo. Segure para remover."
+          accessibilityActions={[{ name: 'activate' }, { name: 'delete', label: `Remover ${item.name}` }]}
           onAccessibilityAction={(e) => {
             if (e.nativeEvent.actionName === 'delete') onDelete(item);
             else router.push(`/chat/${item.id}`);
@@ -288,23 +288,23 @@ export default function GroupsScreen() {
           <View style={{ flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
               {item.pinned ? <Ionicons name="pin" size={14} color={colors.textMuted} accessibilityLabel="Fixado" /> : null}
-              <Text style={[styles.rowTitle, { flexShrink: 1 }]} numberOfLines={1}>{item.name}</Text>
-              {item.unread ? (
-                <View style={styles.unread} accessibilityLabel={`${item.unread} ${item.unread === 1 ? 'mensagem nova' : 'mensagens novas'}`}>
-                  <Text style={styles.unreadText}>{item.unread} {item.unread === 1 ? 'nova' : 'novas'}</Text>
-                </View>
-              ) : null}
+              <Text style={[styles.rowTitle, { flexShrink: 1 }]} numberOfLines={2}>{item.name}</Text>
             </View>
             <View style={styles.metaRow} accessibilityLabel={`${item.seen === 1 ? '1 pessoa vista' : `${item.seen ?? 0} pessoas vistas`}${dep ? `, ${dep}` : ''}`}>
               <Ionicons name="people-outline" size={14} color={colors.textMuted} />
               <Text style={[styles.rowMeta, { marginTop: 0, flexShrink: 1 }]} numberOfLines={1}>
-                {[item.seen ? `${item.seen} ${item.seen === 1 ? 'vista' : 'vistas'}` : null, dep].filter(Boolean).join(' · ') || 'Ninguém visto ainda'}
+                {[item.seen ? `${item.seen} ${item.seen === 1 ? 'pessoa' : 'pessoas'}` : null, dep].filter(Boolean).join(' · ') || 'Ninguém visto ainda'}
               </Text>
             </View>
             <View style={styles.statusRow}>
               <StatusMark status={st} />
               <Text style={styles.statusText}>{STATUS_TEXT[st]}</Text>
-              <Text style={styles.rowTime}>· {deleting ? 'apagando…' : timeShort(item.lastActivity)}</Text>
+              <Text style={styles.rowTime}>· {deleting ? 'removendo…' : timeShort(item.lastActivity)}</Text>
+              {item.unread ? (
+                <View style={styles.unread} accessibilityLabel={`${item.unread} ${item.unread === 1 ? 'mensagem nova' : 'mensagens novas'}`}>
+                  <Text style={styles.unreadText}>{item.unread} {item.unread === 1 ? 'nova' : 'novas'}</Text>
+                </View>
+              ) : null}
             </View>
           </View>
         </Pressable>
@@ -325,7 +325,7 @@ export default function GroupsScreen() {
             </Pressable>
             <Pressable onPress={() => { setRowMenu(null); onDelete(item); }} style={({ pressed }) => [styles.rowAction, pressed && { opacity: 0.7 }]} accessibilityRole="button">
               <Ionicons name="trash-outline" size={16} color={colors.danger} />
-              <Text style={[styles.rowActionText, { color: colors.danger }]}>Excluir</Text>
+              <Text style={[styles.rowActionText, { color: colors.danger }]}>Remover</Text>
             </Pressable>
           </View>
         ) : null}
@@ -428,7 +428,7 @@ const styles = themed((colors) => ({
   rowTitle: { fontFamily: fonts.bodySemi, color: colors.text, fontSize: 16 },
   rowMeta: { ...type.meta, marginTop: 5, letterSpacing: 0 },
   rowRight: { alignItems: 'flex-end', justifyContent: 'space-between', alignSelf: 'stretch', paddingVertical: 4, marginLeft: 10 },
-  unread: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: colors.primary },
+  unread: { marginLeft: 'auto', paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: colors.primary },
   unreadText: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.onPrimary },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 5 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },

@@ -26,7 +26,7 @@ import { useToast } from '../../components/Toast';
 import { TOPO_PATH } from '../../assets/topo';
 import { byteLength, MAX_MESSAGE_BYTES, validateMessage } from '../../validation/messageValidator';
 import { hourMinute } from '../../utils/format';
-import { haptic, parseCoordinates, signalInfo, toDMS } from '../../utils/field';
+import { haptic, signalInfo, toDMS } from '../../utils/field';
 import { confirm } from '../../utils/confirm';
 import { colors, fonts, images, radius, type, themed } from '../../theme';
 import { applyTheme, useThemeName } from '../../theme/useTheme';
@@ -189,7 +189,7 @@ export default function ChatScreen() {
     // Saiu do chat com mensagem pendente: transmite em vez de descartar
     Object.values(pending.current).forEach((p) => {
       clearTimeout(p.timer);
-      if (p.body === null) groupsApi.myPosition(id).then((pos) => messagesApi.send(id, meRef.current, positionText(pos))).catch(() => {});
+      if (p.body === null) groupsApi.myPosition(id).then((pos) => messagesApi.send(id, meRef.current, '', positionEvent(pos))).catch(() => {});
       else messagesApi.send(id, meRef.current, p.body).catch(() => {});
     });
     pending.current = {};
@@ -215,7 +215,7 @@ export default function ChatScreen() {
     try {
       const pos = await groupsApi.myPosition(id);
       haptic.tap();
-      post(positionText(pos));
+      post('', positionEvent(pos));
     } catch (e) {
       say(e.message, 'error');
     } finally {
@@ -226,15 +226,15 @@ export default function ChatScreen() {
   const deleteGroup = async () => {
     setMenuOpen(false);
     const ok = await confirm({
-      title: 'Excluir grupo',
-      message: `"${group.name}" e todas as mensagens serão apagados para todos os membros.`,
-      confirmText: 'Excluir',
+      title: 'Remover grupo?',
+      message: `"${group.name}" sai deste celular e do seu rádio. Quem tem o convite continua no canal e pode seguir conversando.`,
+      confirmText: 'Remover',
       destructive: true,
     });
     if (!ok) return;
     try {
       await groupsApi.remove(group.id);
-      say(`"${group.name}" foi excluído.`);
+      say(`"${group.name}" removido deste celular.`);
       router.back();
     } catch (e) {
       say(e.message, 'error');
@@ -264,7 +264,7 @@ export default function ChatScreen() {
     const failed = item.state === 'failed' || item.state === 'unconfirmed';
     const prev = messages[index - 1];
     const grouped = prev && prev.author === item.author && prev.mine === item.mine;
-    const coords = parseCoordinates(item.text);
+    const coords = item.type === 'position' ? { lat: item.lat, lng: item.lng, accuracy: item.accuracy } : null;
     if (item.state === 'pending') {
       return (
         <View style={[styles.msgRow, { justifyContent: 'flex-end' }]}>
@@ -279,7 +279,7 @@ export default function ChatScreen() {
         {showDay ? <DayDivider label={day} /> : null}
         <Pressable
           disabled={!failed}
-          onPress={() => { haptic.tap(); deliver(item.id, item.text, item.imageUri ? { imageUri: item.imageUri } : {}); }}
+          onPress={() => { haptic.tap(); deliver(item.id, item.text, item.type === 'position' ? positionEvent(item) : {}); }}
           style={[styles.msgRow, item.mine && { justifyContent: 'flex-end' }, grouped && { marginTop: -6 }]}
         >
           {!item.mine ? (
@@ -362,7 +362,7 @@ export default function ChatScreen() {
           accessibilityLabel={`Pessoas vistas neste grupo: ${seenCount}. Ver equipe, posição e distância`}
         >
           <Ionicons name="people-outline" size={16} color={colors.text} />
-          <Text style={[type.data, { color: colors.text }]}>{seenCount === 1 ? '1 vista' : `${seenCount} vistas`}</Text>
+          <Text style={[type.data, { color: colors.text }]}>{seenCount === 1 ? '1 pessoa' : `${seenCount} pessoas`}</Text>
         </Pressable>
       </View>
 
@@ -402,7 +402,7 @@ export default function ChatScreen() {
             <View style={styles.menuRule} />
             <Pressable style={styles.menuItem} onPress={deleteGroup} accessibilityRole="menuitem">
               <Ionicons name="trash-outline" size={17} color={colors.danger} />
-              <Text style={[styles.menuText, { color: colors.danger }]}>Excluir grupo</Text>
+              <Text style={[styles.menuText, { color: colors.danger }]}>Remover grupo</Text>
             </Pressable>
           </View>
         </>
@@ -629,10 +629,15 @@ function SendState({ state, showSent }) {
   );
 }
 
-function positionText(pos) {
-  const lat = `${Math.abs(pos.lat).toFixed(4)}° ${pos.lat < 0 ? 'S' : 'N'}`;
-  const lng = `${Math.abs(pos.lng).toFixed(4)}° ${pos.lng < 0 ? 'O' : 'L'}`;
-  return `Minha posição (±${pos.accuracy ?? '?'} m):\n${lat}, ${lng}`;
+// Evento de posição (equivale ao POSITION_APP do Meshtastic): coordenadas em campos,
+// precisão só quando existe medida válida.
+function positionEvent(pos) {
+  return {
+    type: 'position',
+    lat: pos.lat,
+    lng: pos.lng,
+    accuracy: Number.isFinite(pos.accuracy) && pos.accuracy > 0 ? pos.accuracy : null,
+  };
 }
 
 // Bolha da mensagem pronta antes de sair: contagem regressiva + Cancelar
@@ -723,7 +728,7 @@ function DayDivider({ label }) {
   );
 }
 
-// Mensagem com coordenadas vira um cartão de posição com mini mapa topográfico
+// Evento de posição vira um cartão com mini mapa topográfico
 function CoordCard({ coords, mine }) {
   const toast = useToast();
   const open = () => Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${coords.lat},${coords.lng}`);
@@ -744,7 +749,7 @@ function CoordCard({ coords, mine }) {
         </View>
       </View>
       <View style={{ padding: 12 }}>
-        <Text style={type.label}>{mine ? 'Sua posição' : 'Posição compartilhada'}</Text>
+        <Text style={type.label}>{mine ? 'Sua posição' : 'Posição compartilhada'}{coords.accuracy ? ` · ±${coords.accuracy} m` : ''}</Text>
         <Text style={styles.coordValue}>{toDMS(coords.lat, 'N', 'S')}</Text>
         <Text style={styles.coordValue}>{toDMS(coords.lng, 'L', 'O')}</Text>
         <View style={styles.coordActions}>
@@ -753,7 +758,8 @@ function CoordCard({ coords, mine }) {
             <Text style={styles.coordBtnText}>Copiar</Text>
           </Pressable>
           <Pressable onPress={open} style={({ pressed }) => [styles.coordLink, pressed && { opacity: 0.7 }]} accessibilityRole="link" accessibilityLabel="Abrir no mapa (precisa de internet)">
-            <Text style={type.meta}>Mapa · online</Text>
+            <Ionicons name="open-outline" size={14} color={colors.textMuted} />
+            <Text style={[type.meta, { textDecorationLine: 'underline' }]}>Mapa (online)</Text>
           </Pressable>
         </View>
       </View>
@@ -839,7 +845,7 @@ const styles = themed((colors) => ({
     borderRadius: radius.sm, borderWidth: 1, borderColor: colors.primaryLine,
   },
   coordBtnText: { ...type.label, color: colors.primary },
-  coordLink: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 },
+  coordLink: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6 },
   coordValue: { fontFamily: fonts.monoMedium, fontSize: 15, color: colors.text, marginTop: 4 },
   composer: { paddingHorizontal: 14, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.surfaceSunk },
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },

@@ -492,6 +492,7 @@ export function GroupTab({ groupId }) {
   const [group, setGroup] = useState(null);
   const [members, setMembers] = useState([]);
   const [authors, setAuthors] = useState([]); // quem já falou no canal
+  const [posEvents, setPosEvents] = useState({}); // última posição enviada no chat, por pessoa
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState(null);
   const [sending, setSending] = useState(false);
@@ -503,6 +504,12 @@ export function GroupTab({ groupId }) {
         deviceApi.profile(), groupsApi.members(groupId), groupsApi.getById(groupId), messagesApi.list(groupId),
       ]);
       setAuthors([...new Set(msgs.filter((x) => !x.mine).map((x) => x.author))]);
+      // Último evento de posição de cada pessoa no canal
+      const last = {};
+      msgs.filter((x) => x.type === 'position' && Number.isFinite(x.lat) && Number.isFinite(x.lng)).forEach((x) => {
+        if (!last[x.author] || new Date(x.createdAt) > new Date(last[x.author].createdAt)) last[x.author] = x;
+      });
+      setPosEvents(last);
       setProfile(p);
       setGroup(g);
       setMembers(m);
@@ -554,10 +561,14 @@ export function GroupTab({ groupId }) {
   const myStale = me ? ageMin(me) > 3 : false;
   // Posições mais recentes primeiro; você por último (já sabe onde está)
   // Pessoas vistas = quem mandou posição ou mensagem neste canal; sem posição aparece como tal
+  const fromEvent = (e) => ({ lat: e.lat, lng: e.lng, accuracy: e.accuracy ?? null, updatedAt: e.createdAt });
+  const newer = (m, e) => !m.updatedAt || new Date(e.createdAt) > new Date(m.updatedAt);
   const known = new Set(members.map((m) => m.name));
   const people = [
-    ...members,
-    ...authors.filter((a) => !known.has(a)).map((a) => ({ id: `msg-${a}`, name: a, isMe: false, noPosition: true })),
+    ...members.map((m) => (posEvents[m.name] && !m.isMe && newer(m, posEvents[m.name]) ? { ...m, ...fromEvent(posEvents[m.name]) } : m)),
+    ...authors.filter((a) => !known.has(a)).map((a) => (posEvents[a]
+      ? { id: `msg-${a}`, name: a, isMe: false, ...fromEvent(posEvents[a]) }
+      : { id: `msg-${a}`, name: a, isMe: false, noPosition: true })),
   ];
   const others = people.filter((m) => !m.isMe);
   const sorted = [...people].sort((x, y) => (x.isMe - y.isMe) || (!!x.noPosition - !!y.noPosition) || (ageMin(x) - ageMin(y)));
