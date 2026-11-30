@@ -67,9 +67,9 @@ const styles = themed((colors) => ({
   radar: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   ring: { position: 'absolute', width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: colors.primary },
   core: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary },
-  code: { fontFamily: fonts.monoMedium, fontSize: 11, letterSpacing: 1.6, color: colors.danger },
+  code: { ...type.label, color: colors.danger },
   title: { fontFamily: fonts.display, fontSize: 26, color: colors.text, textTransform: 'uppercase', textAlign: 'center' },
-  muted: { fontFamily: fonts.body, color: colors.textMuted, fontSize: 14, lineHeight: 20, textAlign: 'center' },
+  muted: { ...type.small, textAlign: 'center' },
   retry: {
     marginTop: 8, borderWidth: 1, borderColor: colors.primary, borderRadius: radius.pill,
     paddingHorizontal: 20, paddingVertical: 10,

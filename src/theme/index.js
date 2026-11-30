@@ -147,13 +147,15 @@ export const type = themed((c) => ({
   h1: { fontFamily: fonts.display, fontSize: 44, lineHeight: 46, color: c.text, textTransform: 'uppercase' },
   h2: { fontFamily: fonts.display, fontSize: 30, lineHeight: 32, color: c.text, textTransform: 'uppercase' },
   h3: { fontFamily: fonts.displaySemi, fontSize: 20, letterSpacing: 0.4, color: c.text, textTransform: 'uppercase' },
-  // Corpo
+  // Corpo (sans): frases que a pessoa lê
   title: { fontFamily: fonts.bodySemi, fontSize: 16, color: c.text },
-  body: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: c.text },
-  small: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: c.textMuted },
-  // Dados: monoespaçado, como leitura de instrumento
-  label: { fontFamily: fonts.monoMedium, fontSize: 11, letterSpacing: 1.4, color: c.textMuted, textTransform: 'uppercase' },
-  data: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: 0.3, color: c.textMuted },
+  body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 23, color: c.text },
+  small: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: c.textMuted }, // dicas e ajuda
+  error: { fontFamily: fonts.bodyMedium, fontSize: 14, lineHeight: 19, color: c.danger }, // erro de campo
+  // Instrumento (mono): só leituras, rótulos curtos e metadados. Piso de 12 px.
+  label: { fontFamily: fonts.monoMedium, fontSize: 12, letterSpacing: 1.2, color: c.textMuted, textTransform: 'uppercase' },
+  data: { fontFamily: fonts.mono, fontSize: 13, letterSpacing: 0.2, color: c.textMuted },
+  meta: { fontFamily: fonts.mono, fontSize: 12, letterSpacing: 0.3, color: c.textMuted }, // horários, contagens
 }), { sheet: false });
 
 export const images = {

@@ -18,7 +18,6 @@ export default function Tabs({ tabs, value, onChange }) {
             accessibilityState={{ selected: active }}
           >
             <Text style={[styles.text, active && styles.textActive]}>
-              <Text style={styles.num}>{String(i + 1).padStart(2, '0')} </Text>
               {t.label}
             </Text>
             <View style={[styles.line, active && styles.lineActive]} />
@@ -37,7 +36,6 @@ const styles = themed((colors) => ({
     textTransform: 'uppercase', paddingVertical: 10,
   },
   textActive: { color: colors.text },
-  num: { fontFamily: fonts.mono, fontSize: 11, color: colors.textFaint },
   line: { height: 1, backgroundColor: colors.lineStrong },
   lineActive: { height: 3, backgroundColor: colors.primary },
 }));

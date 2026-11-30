@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, type, themed } from '../theme';
 
-// Cabeçalho das telas modais: sobrelinha monoespaçada + título condensado + fechar.
+// Cabeçalho das telas modais: título condensado + fechar.
 export default function SheetHeader({ eyebrow, title, onClose }) {
   return (
     <View style={styles.row}>

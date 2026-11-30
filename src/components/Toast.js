@@ -87,6 +87,6 @@ const styles = themed((colors) => ({
     shadowOffset: { width: 0, height: 8 },
   },
   icon: { marginLeft: 14, marginTop: 1 },
-  tag: { fontFamily: fonts.monoMedium, fontSize: 11, letterSpacing: 1.6, marginBottom: 2 },
-  text: { color: colors.text, fontFamily: fonts.body, fontSize: 14, lineHeight: 19 },
+  tag: { fontFamily: fonts.monoMedium, fontSize: 12, letterSpacing: 1.6, marginBottom: 2 },
+  text: { color: colors.text, fontFamily: fonts.body, fontSize: 15, lineHeight: 21 },
 }));

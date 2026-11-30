@@ -117,7 +117,7 @@ const styles = themed((colors) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: -6 },
   radioName: { fontFamily: fonts.display, fontSize: 34, lineHeight: 34, color: colors.text, letterSpacing: 0.5 },
   readouts: { flexDirection: 'row', gap: 16, alignItems: 'flex-end' },
-  readLabel: { fontFamily: fonts.mono, fontSize: 9, letterSpacing: 1.4, color: colors.textFaint, marginBottom: 3 },
-  readValue: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.text },
+  readLabel: { ...type.label, color: colors.textFaint, marginBottom: 3 },
+  readValue: { fontFamily: fonts.monoMedium, fontSize: 14, color: colors.text },
   title: { fontFamily: fonts.bodySemi, color: colors.text, fontSize: 15 },
 }));

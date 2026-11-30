@@ -70,7 +70,7 @@ export default function NewGroupScreen() {
         contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 32 }]}
         keyboardShouldPersistTaps="handled"
       >
-        <SheetHeader eyebrow="ELO / grupos" title="Novo grupo" onClose={close} />
+        <SheetHeader title="Novo grupo" onClose={close} />
         <Tabs
           tabs={[{ key: 'create', label: 'Criar' }, { key: 'join', label: 'Entrar' }]}
           value={tab}
@@ -178,18 +178,18 @@ function CreateForm({ radio, radioBlock, onDone }) {
     <View>
       <Section n="A" title="Expedição">
         <TextField
-          index="01" label="Nome do grupo" required placeholder="Expedição Serra Azul"
+          label="Nome do grupo" required placeholder="Expedição Serra Azul"
           maxLength={GROUP_LIMITS.nameMax} returnKeyType="next"
           onSubmitEditing={() => refs.current.destination?.focus()}
           {...field('name')}
         />
         <TextField
-          index="02" label="Destino / trilha" required placeholder="Pico da Serra Azul"
+          label="Destino / trilha" required placeholder="Pico da Serra Azul"
           returnKeyType="next" onSubmitEditing={() => refs.current.departureDate?.focus()}
           {...field('destination')}
         />
         <TextField
-          index="03" label="Notas" placeholder="Roteiro, ponto de encontro, o que levar..."
+          label="Notas" placeholder="Roteiro, ponto de encontro, o que levar..."
           multiline maxLength={GROUP_LIMITS.descriptionMax} {...field('description')}
         />
       </Section>
@@ -197,11 +197,11 @@ function CreateForm({ radio, radioBlock, onDone }) {
       <Section n="B" title="Logística">
         <View style={styles.twoCols}>
           <TextField
-            style={{ flex: 1 }} index="04" label="Saída" required placeholder="DD/MM/AAAA"
+            style={{ flex: 1 }} label="Saída" required placeholder="DD/MM/AAAA"
             keyboardType="number-pad" {...field('departureDate', { mask: maskDate })}
           />
           <TextField
-            style={{ flex: 1 }} index="05" label="Vagas" required placeholder="2–50"
+            style={{ flex: 1 }} label="Vagas" required placeholder="2–50"
             keyboardType="number-pad" textAlign="center"
             left={stepBtn(-1, 'remove')}
             right={stepBtn(1, 'add')}
@@ -212,7 +212,7 @@ function CreateForm({ radio, radioBlock, onDone }) {
 
       <Section n="C" title="Segurança">
         <TextField
-          index="06" label="Contato de emergência" required placeholder="(51) 99999-9999"
+          label="Contato de emergência" required placeholder="(51) 99999-9999"
           keyboardType="phone-pad" hint="Quem fica na cidade e deve ser avisado se algo der errado."
           {...field('emergencyContact', { mask: maskPhone })}
         />
@@ -303,8 +303,8 @@ const styles = themed((colors) => ({
   section: { marginBottom: 8 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 16 },
   sectionNum: {
-    fontFamily: fonts.monoMedium, fontSize: 11, color: colors.primary, width: 22, height: 22,
-    lineHeight: 20, textAlign: 'center', borderWidth: 1, borderColor: colors.primary, borderRadius: 4,
+    fontFamily: fonts.monoMedium, fontSize: 12, color: colors.primary, width: 24, height: 24,
+    lineHeight: 22, textAlign: 'center', borderWidth: 1, borderColor: colors.primary, borderRadius: 4,
   },
   sectionRule: { flex: 1, height: 1, backgroundColor: colors.line },
   twoCols: { flexDirection: 'row', gap: 12 },
@@ -317,12 +317,12 @@ const styles = themed((colors) => ({
     borderLeftWidth: 1, borderLeftColor: colors.line,
   },
   pasteText: { color: colors.primary, fontFamily: fonts.displaySemi, fontSize: 16, letterSpacing: 0.6, textTransform: 'uppercase' },
-  legend: { ...type.data, fontSize: 11, color: colors.textFaint, textAlign: 'center', marginTop: 12 },
+  legend: { ...type.small, textAlign: 'center', marginTop: 12 },
   serverError: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 },
-  serverErrorText: { flex: 1, color: colors.danger, fontFamily: fonts.mono, fontSize: 12 },
+  serverErrorText: { ...type.error, flex: 1 },
   radioError: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
     padding: 14, borderRadius: radius.md, borderWidth: 2, borderColor: colors.danger, backgroundColor: colors.dangerSoft, marginBottom: 20,
   },
-  radioErrorText: { flex: 1, color: colors.text, fontFamily: fonts.body, fontSize: 13 },
+  radioErrorText: { ...type.small, flex: 1, color: colors.text },
 }));

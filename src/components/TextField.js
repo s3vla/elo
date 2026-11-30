@@ -3,7 +3,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, fonts, radius, type, themed } from '../theme';
 
-// Campo com rótulo monoespaçado numerado ("01 · NOME"), contador de caracteres
+// Campo com rótulo monoespaçado ("NOME DO GRUPO *"), contador de caracteres
 // e mensagem de erro. Foco = contorno claro/escuro (não laranja);
 // erro = contorno rosado de 2 px + ícone de alerta + texto, nunca só cor.
 const TextField = forwardRef(function TextField(
@@ -18,7 +18,6 @@ const TextField = forwardRef(function TextField(
       {label ? (
         <View style={styles.labelRow}>
           <Text style={type.label}>
-            {index ? <Text style={styles.index}>{index} · </Text> : null}
             {label}
             {required ? <Text style={{ color: colors.textMuted }}> *</Text> : null}
           </Text>
@@ -66,7 +65,6 @@ export default TextField;
 const styles = themed((colors) => ({
   wrap: { marginBottom: 18 },
   labelRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
-  index: { color: colors.textFaint },
   box: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -83,6 +81,6 @@ const styles = themed((colors) => ({
   alert: { marginRight: 12 },
   input: { flex: 1, minWidth: 0, color: colors.text, fontFamily: fonts.body, fontSize: 16, paddingVertical: 13, paddingRight: 14, outlineStyle: 'none' },
   inputMulti: { minHeight: 86, textAlignVertical: 'top' },
-  error: { color: colors.danger, fontFamily: fonts.mono, fontSize: 12, marginTop: 7 },
-  hint: { color: colors.textFaint, fontFamily: fonts.mono, fontSize: 11, marginTop: 7 },
+  error: { ...type.error, marginTop: 7 },
+  hint: { ...type.small, marginTop: 7 },
 }));

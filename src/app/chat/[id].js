@@ -403,7 +403,7 @@ export default function ChatScreen() {
             ))}
           </View>
           {overLimit ? <Ionicons name="alert-circle" size={14} color={colors.danger} /> : null}
-          <Text style={[type.data, { fontSize: 11 }, overLimit && { color: colors.danger }]}>
+          <Text style={[type.meta, overLimit && { color: colors.danger }]}>
             {String(bytes).padStart(3, '0')}/{MAX_MESSAGE_BYTES} B
           </Text>
         </View>
@@ -472,17 +472,17 @@ const styles = themed((colors) => ({
   day: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 },
   dayLine: { flex: 1, height: 1, backgroundColor: colors.line },
   msgRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
-  author: { fontFamily: fonts.monoMedium, color: colors.textMuted, fontSize: 11, letterSpacing: 0.8, marginBottom: 4, marginLeft: 2, textTransform: 'uppercase' },
+  author: { fontFamily: fonts.monoMedium, color: colors.textMuted, fontSize: 12, letterSpacing: 0.8, marginBottom: 4, marginLeft: 2, textTransform: 'uppercase' },
   bubble: { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10 },
   bubbleOther: { backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.line, borderBottomLeftRadius: 4 },
   bubbleMine: { backgroundColor: colors.primary, borderBottomRightRadius: 4 },
   bubbleImage: { paddingHorizontal: 0, paddingVertical: 0, overflow: 'hidden', backgroundColor: colors.surfaceAlt, borderWidth: 0 },
   bubbleFailed: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.danger, borderStyle: 'dashed' },
   photo: { width: 240, height: 126 },
-  msgText: { color: colors.text, fontFamily: fonts.body, fontSize: 15, lineHeight: 21 },
+  msgText: { color: colors.text, fontFamily: fonts.body, fontSize: 16, lineHeight: 22 },
   msgTextMine: { color: colors.onPrimary },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, marginHorizontal: 2 },
-  time: { fontFamily: fonts.mono, color: colors.textFaint, fontSize: 10, letterSpacing: 0.4 },
+  time: { ...type.meta, color: colors.textFaint },
   coord: {
     width: 240, borderRadius: 14, borderWidth: 1, borderColor: colors.lineStrong, backgroundColor: colors.surface,
     overflow: 'hidden', borderBottomLeftRadius: 4,

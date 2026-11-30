@@ -137,7 +137,6 @@ export default function GroupsScreen() {
             <Ionicons name="options-outline" size={20} color={colors.text} />
           </Pressable>
         </View>
-        <Text style={type.label}>Base · {counts.all} grupos</Text>
         <Text style={styles.title}>Grupos</Text>
       </View>
 
@@ -215,7 +214,6 @@ export default function GroupsScreen() {
         disabled={deleting}
         accessibilityHint="Toque para abrir o chat. Segure para excluir."
       >
-        <Text style={styles.rowIndex}>{String(index + 1).padStart(2, '0')}</Text>
         <Image source={images[item.image] ?? images.thumb1} style={styles.thumb} />
         <View style={{ flex: 1 }}>
           <Text style={styles.rowTitle} numberOfLines={1}>{item.name}</Text>
@@ -304,25 +302,24 @@ const styles = themed((colors) => ({
     paddingVertical: 8, borderRadius: 9,
   },
   segItemOn: { backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.lineStrong },
-  segText: { fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.textMuted },
+  segText: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.textMuted },
   segTextOn: { color: colors.text },
-  segCount: { fontFamily: fonts.mono, fontSize: 11, color: colors.textFaint },
+  segCount: { ...type.meta, color: colors.textFaint },
   sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 26, marginBottom: 12 },
   newBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   newGroup: { color: colors.primary, fontFamily: fonts.displaySemi, fontSize: 16, letterSpacing: 0.6, textTransform: 'uppercase' },
   row: {
     flexDirection: 'row', alignItems: 'center', marginHorizontal: 24, marginBottom: 10,
-    paddingVertical: 10, paddingRight: 12, paddingLeft: 10, borderRadius: radius.md,
+    paddingVertical: 10, paddingRight: 12, paddingLeft: 12, borderRadius: radius.md,
     backgroundColor: colors.surfaceGlass, borderWidth: 1, borderColor: colors.line,
   },
-  rowIndex: { fontFamily: fonts.mono, fontSize: 10, color: colors.textFaint, width: 18, transform: [{ rotate: '-90deg' }] },
   thumb: { width: 54, height: 54, borderRadius: 10, marginRight: 12 },
   rowTitle: { fontFamily: fonts.bodySemi, color: colors.text, fontSize: 16 },
-  rowMeta: { ...type.data, fontSize: 11, marginTop: 5, letterSpacing: 0.6 },
+  rowMeta: { ...type.meta, marginTop: 5, letterSpacing: 0.4 },
   rowRight: { alignItems: 'flex-end', justifyContent: 'space-between', alignSelf: 'stretch', paddingVertical: 4 },
   mark: { width: 9, height: 9, borderRadius: 5 },
   markRing: { backgroundColor: 'transparent', borderWidth: 2, borderColor: colors.warning },
   markDash: { width: 10, height: 3, borderRadius: 2, marginVertical: 3, backgroundColor: colors.idle },
-  rowTime: { fontFamily: fonts.mono, color: colors.textMuted, fontSize: 11 },
-  tip: { ...type.data, fontSize: 11, color: colors.textFaint, textAlign: 'center', marginTop: 10 },
+  rowTime: { ...type.meta },
+  tip: { ...type.small, textAlign: 'center', marginTop: 10 },
 }));

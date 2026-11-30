@@ -38,7 +38,7 @@ export default function SettingsScreen() {
     <View style={styles.root}>
       <Topo opacity={0.08} color={colors.topo} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 32 }}>
-        <SheetHeader eyebrow="ELO / ajustes" title="Configurações" onClose={close} />
+        <SheetHeader title="Configurações" onClose={close} />
         <Tabs
           tabs={[{ key: 'device', label: 'Dispositivo' }, { key: 'group', label: 'Grupo' }]}
           value={tab}
@@ -464,7 +464,7 @@ const styles = themed((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   label: { ...type.label, marginBottom: 10 },
   labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  hint: { fontFamily: fonts.mono, fontSize: 11, color: colors.textFaint, marginTop: 8 },
+  hint: { ...type.small, marginTop: 8 },
   field: {
     flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: 14,
     borderRadius: radius.md, borderWidth: 1, borderColor: colors.control, backgroundColor: colors.surface,
@@ -474,7 +474,7 @@ const styles = themed((colors) => ({
   saveChip: { backgroundColor: colors.primary, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 },
   saveText: { color: colors.onPrimary, fontFamily: fonts.displaySemi, fontSize: 15, textTransform: 'uppercase', letterSpacing: 0.6 },
   errorRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 7 },
-  error: { flex: 1, color: colors.danger, fontFamily: fonts.mono, fontSize: 12 },
+  error: { ...type.error, flex: 1 },
   modes: { flexDirection: 'row', gap: 10 },
   mode: {
     flex: 1, padding: 14, borderRadius: radius.md, borderWidth: 1, borderColor: colors.control,
@@ -491,8 +491,8 @@ const styles = themed((colors) => ({
   offDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.idle, marginHorizontal: 6 },
   instName: { fontFamily: fonts.display, fontSize: 48, lineHeight: 50, color: colors.text, marginTop: 6 },
   instGrid: { flexDirection: 'row', marginTop: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.line },
-  cellLabel: { fontFamily: fonts.mono, fontSize: 9, letterSpacing: 1.4, color: colors.textFaint, marginBottom: 3 },
-  cellValue: { fontFamily: fonts.monoMedium, fontSize: 14, color: colors.text },
+  cellLabel: { ...type.label, color: colors.textFaint, marginBottom: 3 },
+  cellValue: { fontFamily: fonts.monoMedium, fontSize: 15, color: colors.text },
   scanBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },
   scanText: { ...type.label, color: colors.primary },
   list: { borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, overflow: 'hidden' },
@@ -511,6 +511,6 @@ const styles = themed((colors) => ({
   intItemOn: { backgroundColor: colors.primarySoft, borderWidth: 2, borderColor: colors.primary },
   intText: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.textMuted },
   memberRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 14 },
-  you: { fontFamily: fonts.mono, fontSize: 11, color: colors.primary },
+  you: { ...type.meta, color: colors.primary },
   dist: { fontFamily: fonts.display, fontSize: 22, color: colors.text },
 }));
