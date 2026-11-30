@@ -124,6 +124,6 @@ const styles = themed((colors) => ({
     borderRadius: radius.sm, borderWidth: 1, borderColor: colors.control,
   },
   actionText: { fontFamily: fonts.monoMedium, fontSize: 13, letterSpacing: 1, color: colors.text, textTransform: 'uppercase' },
-  tag: { fontFamily: fonts.monoMedium, fontSize: 12, letterSpacing: 1.6, marginBottom: 2 },
+  tag: { fontFamily: fonts.monoMedium, fontSize: 12, letterSpacing: 1.4, marginBottom: 2, textTransform: 'uppercase' },
   text: { color: colors.text, fontFamily: fonts.body, fontSize: 15, lineHeight: 21 },
 }));

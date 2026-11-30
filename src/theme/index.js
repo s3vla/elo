@@ -42,6 +42,7 @@ const palettes = {
     signalLine: 'rgba(91,211,138,0.4)',
     warning: '#C9B8FF',
     danger: '#FF8FB0',
+    onDanger: '#0B0F11', // texto sobre o rosa: 9:1
     dangerSoft: 'rgba(255,143,176,0.10)',
     idle: '#7C878F',
     topo: '#7C8E99',
@@ -75,6 +76,7 @@ const palettes = {
     signalLine: 'rgba(18,112,61,0.45)',
     warning: '#3D5A99',
     danger: '#6E0A3D', // vinho: 2:1 de luminosidade contra o laranja #C23B08
+    onDanger: '#FFFFFF', // texto sobre o vinho: 12:1
     dangerSoft: 'rgba(110,10,61,0.07)',
     idle: '#5F676D',
     topo: '#6B7880',

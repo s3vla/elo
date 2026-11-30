@@ -27,9 +27,19 @@ const TOPICS = [
     text: 'OK, Parado, Chegando e a sua posição saem com um toque, pensado para quem está de luva. A mensagem aparece tracejada na conversa por 4 segundos, com "Cancelar". O ✓ verde quer dizer que o rádio transmitiu; não confirma que todos receberam.',
   },
   {
+    icon: 'create-outline',
+    title: 'Suas mensagens prontas',
+    text: 'Em Ajustes, troque as três frases pelas que o seu grupo mais usa ("Água aqui", "Esperem", "Vou na frente"). Elas aparecem no chat no lugar de OK, Parado e Chegando.',
+  },
+  {
+    icon: 'keypad-outline',
+    title: 'Atalhos no computador',
+    text: 'Na lista de grupos: / abre a busca e N cria um grupo. No chat: Enter envia, Shift+Enter quebra a linha e Esc fecha os menus.',
+  },
+  {
     icon: 'warning-outline',
     title: 'SOS',
-    text: 'No chat, segure o botão SOS por 1 segundo. O botão fica rosa e uma barra enche; ao completar, todo o grupo recebe "Preciso de ajuda" com a sua posição. Um toque rápido não envia nada.',
+    text: 'No chat, segure o botão SOS por 1 segundo. O botão fica rosa e uma barra enche; ao completar, todo o grupo recebe "Preciso de ajuda" com a sua posição. Um toque rápido não envia nada. Se foi sem querer, toque em "Foi alarme falso" no aviso que aparece.',
     danger: true,
   },
   {

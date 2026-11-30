@@ -53,7 +53,7 @@ const db = {
     { id: 2, groupId: 1, name: 'Mariana', isMe: false, updatedAt: ago(0.75), accuracy: 12, lat: -29.6950, lng: -51.1240 },
     { id: 3, groupId: 1, name: 'Carlos', isMe: false, updatedAt: ago(8), accuracy: 30, lat: -29.6990, lng: -51.1300 },
   ],
-  profile: { name: 'Giandro', shareLocation: true, updateInterval: 60, theme: 'dark' },
+  profile: { name: 'Giandro', shareLocation: true, updateInterval: 60, theme: 'dark', quickMessages: ['OK, entendido.', 'Parado aqui.', 'Chegando.'] },
 };
 
 fs.writeFileSync(file, JSON.stringify(db, null, 2));

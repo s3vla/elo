@@ -169,6 +169,8 @@ function DeviceTab() {
     <View>
       <ScreenMode />
 
+      <QuickEditor profile={profile} onSaved={setProfile} />
+
       <Text style={[styles.label, { marginTop: 28 }]}>Seu nome no grupo</Text>
       <View style={[styles.field, nameError && styles.fieldError]}>
         <TextInput
@@ -328,6 +330,54 @@ function ScreenMode() {
   );
 }
 
+// Mensagens prontas do chat: a pessoa escolhe as três frases que mais usa.
+// Salvas no perfil (PATCH /profile, campo quickMessages).
+const QUICK_DEFAULTS = ['OK, entendido.', 'Parado aqui.', 'Chegando.'];
+function QuickEditor({ profile, onSaved }) {
+  const toast = useToast();
+  const initial = profile?.quickMessages?.length ? profile.quickMessages : QUICK_DEFAULTS;
+  const [texts, setTexts] = useState(initial);
+  const [saving, setSaving] = useState(false);
+  const dirty = texts.some((t, i) => t !== initial[i]);
+  const valid = texts.every((t) => t.trim().length >= 2);
+  const save = async () => {
+    if (!valid) { toast.show('Cada mensagem precisa de pelo menos 2 letras.', 'check'); return; }
+    setSaving(true);
+    try {
+      const p = await deviceApi.updateProfile({ quickMessages: texts.map((t) => t.trim()) });
+      onSaved(p);
+      toast.show('Mensagens prontas salvas.');
+    } catch (e) {
+      toast.show(e.message, 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <View style={{ marginTop: 28 }}>
+      <Text style={styles.label}>Mensagens prontas do chat</Text>
+      {texts.map((t, i) => (
+        <View key={i} style={[styles.field, { marginBottom: 8 }]}>
+          <Text style={styles.quickNum}>{i + 1}</Text>
+          <TextInput
+            value={t}
+            onChangeText={(v) => setTexts((prev) => prev.map((x, j) => (j === i ? v : x)))}
+            maxLength={24}
+            style={styles.fieldInput}
+            accessibilityLabel={`Mensagem pronta ${i + 1}`}
+            selectionColor={colors.primary}
+          />
+          <Text style={type.meta}>{t.length}/24</Text>
+        </View>
+      ))}
+      <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
+        <Button variant="ghost" title="Padrão" onPress={() => setTexts(QUICK_DEFAULTS)} style={{ flex: 1 }} />
+        <Button title="Salvar" onPress={save} loading={saving} disabled={!dirty} style={{ flex: 1 }} />
+      </View>
+    </View>
+  );
+}
+
 function Cell({ label, value }) {
   return (
     <View style={{ flex: 1 }}>
@@ -416,8 +466,18 @@ export function GroupTab({ groupId }) {
         <View style={styles.staleBanner} accessibilityLiveRegion="polite">
           <Ionicons name="time-outline" size={18} color={colors.warning} />
           <Text style={[type.small, { flex: 1, color: colors.text }]}>
-            Sua posição é de {timeShort(me.updatedAt)}: as distâncias são aproximadas. Transmita sua posição para atualizar.
+            Sua posição é de {timeShort(me.updatedAt)}: as distâncias são aproximadas.
           </Text>
+          <Pressable
+            onPress={sendNow}
+            disabled={sending || !on}
+            style={({ pressed }) => [styles.staleBtn, pressed && { opacity: 0.7 }]}
+            accessibilityRole="button"
+            accessibilityLabel="Transmitir minha posição agora"
+          >
+            {sending ? <ActivityIndicator size="small" color={colors.text} /> : <Ionicons name="navigate" size={16} color={colors.text} />}
+            <Text style={styles.staleBtnText}>Transmitir</Text>
+          </Pressable>
         </View>
       ) : null}
       <View style={styles.labelRow}>
@@ -576,11 +636,17 @@ const styles = themed((colors) => ({
   listRowBorder: { borderTopWidth: 1, borderTopColor: colors.line },
   rowTitle: { fontFamily: fonts.bodySemi, color: colors.text, fontSize: 15, marginBottom: 2 },
   groupHead: { marginBottom: 16, gap: 2 },
+  quickNum: { ...type.label, width: 18 },
   staleBanner: {
     flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, marginBottom: 14,
     borderRadius: radius.md, borderWidth: 1, borderColor: colors.warning,
   },
   distOld: { color: colors.textMuted },
+  staleBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 12,
+    borderRadius: radius.sm, borderWidth: 1, borderColor: colors.control,
+  },
+  staleBtnText: { ...type.label, color: colors.text },
   toggleCard: {
     flexDirection: 'row', alignItems: 'center', padding: 16, borderRadius: radius.md,
     borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface,

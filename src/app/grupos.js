@@ -1,9 +1,9 @@
 // Tela 2 — Lista de grupos
 // Interações: busca por nome, filtro por atividade, exclusão com confirmação
 // (pressionar e segurar), atualizar puxando a lista.
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  FlatList, Image, Pressable, RefreshControl, StyleSheet, Text, TextInput, View,
+  FlatList, Image, Platform, Pressable, RefreshControl, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -66,6 +66,21 @@ export default function GroupsScreen() {
   const [filter, setFilter] = useState('all');
   const [searchFocused, setSearchFocused] = useState(false);
   const [rowMenu, setRowMenu] = useState(null); // id do grupo com ações abertas
+  const searchRef = useRef(null);
+
+  // Web: "/" vai para a busca, "N" cria grupo, Esc fecha as ações do grupo
+  useEffect(() => {
+    if (Platform.OS !== 'web') return undefined;
+    const onKey = (e) => {
+      const typing = ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName);
+      if (e.key === 'Escape') { setRowMenu(null); return; }
+      if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === '/') { e.preventDefault(); searchRef.current?.focus(); }
+      if (e.key === 'n' || e.key === 'N') { e.preventDefault(); router.push('/novo-grupo'); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const load = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setStatus('loading');
@@ -199,6 +214,7 @@ export default function GroupsScreen() {
         <View style={[styles.search, searchFocused && styles.searchFocus]}>
           <Ionicons name="search" size={16} color={colors.textMuted} />
           <TextInput
+            ref={searchRef}
             value={search}
             onChangeText={setSearch}
             placeholder="Buscar grupo ou destino"
@@ -285,7 +301,7 @@ export default function GroupsScreen() {
           accessibilityLabel={`Ações de ${item.name}`}
           accessibilityState={{ expanded: rowMenu === item.id }}
         >
-          <Ionicons name="ellipsis-vertical" size={18} color={colors.textMuted} />
+          <Ionicons name="ellipsis-vertical" size={20} color={colors.text} />
         </Pressable>
         {rowMenu === item.id ? (
           <View style={styles.rowActions}>
@@ -386,10 +402,10 @@ const styles = themed((colors) => ({
   sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 20, marginBottom: 10 },
   row: {
     flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', marginHorizontal: 24, marginBottom: 10, borderRadius: radius.md,
-    backgroundColor: colors.surfaceGlass, borderWidth: 1, borderColor: colors.line, overflow: 'hidden',
+    backgroundColor: colors.surfaceGlass, borderWidth: 1, borderColor: colors.line,
   },
   rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingLeft: 12, paddingRight: 4 },
-  rowMore: { width: 40, alignItems: 'center', justifyContent: 'center' },
+  rowMore: { width: 44, alignItems: 'center', justifyContent: 'center' },
   rowActions: { width: '100%', flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.line },
   rowAction: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48 },
   rowActionText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: colors.text },

@@ -33,6 +33,9 @@ import { applyTheme, useThemeName } from '../../theme/useTheme';
 const SEGMENTS = 20; // medidor de pacote: 20 segmentos de 10 bytes
 
 // Mensagens de um toque: curtas (cabem folgado no pacote) e fáceis com luva
+const DEFAULT_QUICK = ['OK, entendido.', 'Parado aqui.', 'Chegando.'];
+const QUICK_ICONS = ['checkmark', 'hand-left-outline', 'walk'];
+const QUICK_SHORT = { 'OK, entendido.': 'OK', 'Parado aqui.': 'Parado', 'Chegando.': 'Chegando' };
 const QUICK = [
   { text: 'OK, entendido.', label: 'OK', icon: 'checkmark' },
   { text: 'Parado aqui.', label: 'Parado', icon: 'hand-left-outline' },
@@ -59,6 +62,8 @@ export default function ChatScreen() {
   const [attachOpen, setAttachOpen] = useState(false);
   const [locating, setLocating] = useState(false);
   const [inputFocused, setInputFocused] = useState(false);
+  const [quickTexts, setQuickTexts] = useState(DEFAULT_QUICK);
+  const quickList = quickTexts.map((t, i) => ({ text: t, label: QUICK_SHORT[t] ?? t, icon: QUICK_ICONS[i] ?? 'chatbubble-outline' }));
 
   // Web: Esc fecha o menu "…" e o menu do clipe
   useEffect(() => {
@@ -83,6 +88,7 @@ export default function ChatScreen() {
       setMessages(msgs.map((m) => ({ ...m, state: 'sent' })));
       setRadio(r);
       setMe(profile.name);
+      if (Array.isArray(profile.quickMessages) && profile.quickMessages.length) setQuickTexts(profile.quickMessages);
       setStatus('ready');
     } catch (e) {
       setError(e);
@@ -195,6 +201,11 @@ export default function ChatScreen() {
     haptic.error();
     post(SOS_TEXT);
     sendPosition();
+    toast.show('SOS enviado com a sua posição para todo o grupo.', 'tx', {
+      ...near,
+      duration: 15000,
+      action: { label: 'Foi alarme falso', onPress: () => post('Alarme falso: estou bem, desconsiderem o SOS.') },
+    });
   };
 
   const openAttach = () => {
@@ -345,7 +356,6 @@ export default function ChatScreen() {
         <Pressable onPress={back} style={styles.backBtn} accessibilityRole="button" accessibilityLabel="Voltar">
           <Ionicons name="arrow-back" size={26} color={colors.text} />
         </Pressable>
-        <Image source={images[group.image] ?? images.thumb1} style={styles.groupThumb} />
         <View style={{ flex: 1 }}>
           <Text style={styles.groupName} numberOfLines={2} accessibilityRole="header">{group.name}</Text>
           <Text style={type.data} numberOfLines={1}>{group.destination}</Text>
@@ -458,16 +468,16 @@ export default function ChatScreen() {
         ) : null}
         {!attachOpen && !text ? (
           <View style={styles.quickRow}>
-            {QUICK.map((q) => (
+            {quickList.map((q, qi) => (
               <Pressable
-                key={q.label}
+                key={`${qi}-${q.text}`}
                 onPress={() => quick(q.text, q.label)}
                 style={({ pressed }) => [styles.quickChip, pressed && { backgroundColor: colors.primarySoft }]}
                 accessibilityRole="button"
                 accessibilityLabel={`Enviar: ${q.text} (4 segundos para desfazer)`}
               >
                 <Ionicons name={q.icon} size={20} color={colors.text} />
-                <Text style={styles.quickText}>{q.label}</Text>
+                <Text style={styles.quickText} numberOfLines={1}>{q.label}</Text>
               </Pressable>
             ))}
             <Pressable
@@ -653,10 +663,10 @@ function SosButton({ onFire, onShortTap }) {
       onAccessibilityAction={a11y}
     >
       <Animated.View
-        style={[styles.sosFill, { width: progress.interpolate({ inputRange: [0, 1], outputRange: [0, 72] }) }]}
+        style={[styles.sosFill, { width: progress.interpolate({ inputRange: [0, 1], outputRange: [0, 68] }) }]}
       />
-      <Ionicons name="warning" size={16} color={holding ? colors.bg : colors.danger} />
-      <Text style={[styles.sosText, holding && { color: colors.bg }]}>{holding ? 'Segure' : 'SOS'}</Text>
+      <Ionicons name="warning" size={16} color={colors.onDanger} />
+      <Text style={styles.sosText}>{holding ? 'Segure' : 'SOS'}</Text>
     </Pressable>
   );
 }
@@ -725,12 +735,12 @@ const styles = themed((colors) => ({
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 8, paddingRight: 14, paddingBottom: 10 },
   backBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   sos: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, height: 48, width: 100, paddingHorizontal: 8,
-    overflow: 'hidden', borderRadius: 24, marginRight: 4, borderWidth: 2, borderColor: colors.danger, backgroundColor: colors.dangerSoft,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, height: 48, width: 92, paddingHorizontal: 6,
+    overflow: 'hidden', borderRadius: 24, marginRight: 2, borderWidth: 2, borderColor: colors.danger, backgroundColor: colors.danger,
   },
-  sosHolding: { backgroundColor: colors.danger },
-  sosFill: { position: 'absolute', left: 14, bottom: 7, height: 4, borderRadius: 2, backgroundColor: colors.bg },
-  sosText: { fontFamily: fonts.display, fontSize: 19, letterSpacing: 1, color: colors.danger, textTransform: 'uppercase' },
+  sosHolding: { borderColor: colors.text },
+  sosFill: { position: 'absolute', left: 10, bottom: 6, height: 4, borderRadius: 2, backgroundColor: colors.onDanger },
+  sosText: { fontFamily: fonts.display, fontSize: 19, letterSpacing: 1, color: colors.onDanger, textTransform: 'uppercase' },
   groupThumb: { width: 42, height: 42, borderRadius: 10 },
   groupName: { fontFamily: fonts.display, fontSize: 20, lineHeight: 21, color: colors.text, textTransform: 'uppercase', letterSpacing: 0.3 },
   moreBtn: {

@@ -15,7 +15,7 @@ export const emptyGroupForm = {
   name: '',
   destination: '',
   departureDate: '', // DD/MM/AAAA
-  maxMembers: '',
+  maxMembers: '8', // valor inicial comum; ajusta com - / +
   emergencyContact: '', // (51) 99999-9999
   description: '',
 };

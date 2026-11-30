@@ -88,6 +88,14 @@ export default function NewGroupScreen() {
   );
 }
 
+const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d; };
+const nextWeekday = (wd) => { const d = new Date(); d.setDate(d.getDate() + ((wd - d.getDay() + 7) % 7 || 7)); return d; };
+const DATE_SHORTCUTS = [
+  { label: 'Amanhã', date: () => addDays(1) },
+  { label: 'Sábado', date: () => nextWeekday(6) },
+  { label: 'Em 1 semana', date: () => addDays(7) },
+];
+
 function Section({ n, title, children }) {
   return (
     <View style={styles.section}>
@@ -124,6 +132,16 @@ function CreateForm({ radio, radioBlock, onDone }) {
     if (!String(values[field] ?? '').trim() && invalidCount === 0) return;
     setTouched((t) => ({ ...t, [field]: true }));
     setErrors((e) => ({ ...e, [field]: validateField(field, values) }));
+  };
+
+  // Atalhos de data: preenchem DD/MM/AAAA sem digitar (luva, pressa)
+  const pickDate = (d) => {
+    haptic.tap();
+    const v = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+    const next = { ...values, departureDate: v };
+    setValues(next);
+    setTouched((t) => ({ ...t, departureDate: true }));
+    setErrors((e) => ({ ...e, departureDate: validateField('departureDate', next) }));
   };
 
   // Botões − / + do campo de membros (o campo continua aceitando digitação)
@@ -216,9 +234,22 @@ function CreateForm({ radio, radioBlock, onDone }) {
       <Section n="B" title="Logística">
         <View style={styles.twoCols}>
           <TextField
-            style={{ flex: 1 }} label="Saída" required placeholder="DD/MM/AAAA"
+            style={{ flex: 1, marginBottom: 8 }} label="Saída" required placeholder="DD/MM/AAAA"
             keyboardType="number-pad" {...field('departureDate', { mask: maskDate })}
           />
+          <View style={styles.dateChips}>
+            {DATE_SHORTCUTS.map((d) => (
+              <Pressable
+                key={d.label}
+                onPress={() => pickDate(d.date())}
+                style={({ pressed }) => [styles.dateChip, pressed && { opacity: 0.7 }]}
+                accessibilityRole="button"
+                accessibilityLabel={`Saída: ${d.label}`}
+              >
+                <Text style={styles.dateChipText}>{d.label}</Text>
+              </Pressable>
+            ))}
+          </View>
           <TextField
             style={{ flex: 1 }} label="Vagas" required placeholder="2–50"
             keyboardType="number-pad" textAlign="center"
@@ -339,6 +370,12 @@ const styles = themed((colors) => ({
   },
   sectionRule: { flex: 1, height: 1, backgroundColor: colors.line },
   twoCols: { gap: 0 },
+  dateChips: { flexDirection: 'row', gap: 8, marginBottom: 18 },
+  dateChip: {
+    minHeight: 44, paddingHorizontal: 14, justifyContent: 'center', borderRadius: radius.pill,
+    borderWidth: 1, borderColor: colors.control, backgroundColor: colors.surface,
+  },
+  dateChipText: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.text },
   stepBtn: {
     width: 48, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', marginVertical: 4,
     borderRadius: 8,
