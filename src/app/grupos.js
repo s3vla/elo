@@ -213,7 +213,7 @@ export default function GroupsScreen() {
           <View style={{ flex: 1 }}>
             <Text style={styles.rowTitle} numberOfLines={1}>{item.name}</Text>
             <Text style={styles.rowMeta} numberOfLines={1}>
-              {item.members}/{item.maxMembers ?? '—'} MEMB{dep ? `  ·  ${dep}` : ''}
+              {item.members}/{item.maxMembers ?? '—'}{dep ? `  ·  ${dep}` : ''}
             </Text>
           </View>
           <View style={styles.rowRight}>

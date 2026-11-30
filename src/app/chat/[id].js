@@ -218,7 +218,7 @@ export default function ChatScreen() {
                 ]}
               >
                 {item.imageUri ? (
-                  <Image source={{ uri: item.imageUri }} style={[styles.photo, failed && { opacity: 0.5 }]} />
+                  <ChatPhoto uri={item.imageUri} dim={failed} />
                 ) : item.image ? (
                   <Image source={images[item.image]} style={styles.photo} />
                 ) : null}
@@ -417,6 +417,28 @@ export default function ChatScreen() {
   );
 }
 
+// Foto anexada. Se o arquivo não abrir (ex.: caminho local de outro aparelho),
+// mostra um aviso no lugar de uma caixa vazia.
+function ChatPhoto({ uri, dim }) {
+  const [broken, setBroken] = useState(false);
+  if (broken) {
+    return (
+      <View style={[styles.photo, styles.photoBroken]} accessibilityLabel="Foto indisponível neste aparelho">
+        <Ionicons name="image-outline" size={22} color={colors.textMuted} />
+        <Text style={type.meta}>Foto indisponível</Text>
+      </View>
+    );
+  }
+  return (
+    <Image
+      source={{ uri }}
+      onError={() => setBroken(true)}
+      style={[styles.photo, dim && { opacity: 0.5 }]}
+      accessibilityLabel="Foto enviada no grupo"
+    />
+  );
+}
+
 function DayDivider({ label }) {
   return (
     <View style={styles.day}>
@@ -485,6 +507,7 @@ const styles = themed((colors) => ({
   bubbleImage: { paddingHorizontal: 0, paddingVertical: 0, overflow: 'hidden', backgroundColor: colors.surfaceAlt, borderWidth: 0 },
   bubbleFailed: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.danger, borderStyle: 'dashed' },
   photo: { width: 240, height: 126 },
+  photoBroken: { alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderColor: colors.line, borderStyle: 'dashed', borderRadius: 16 },
   msgText: { color: colors.text, fontFamily: fonts.body, fontSize: 16, lineHeight: 22 },
   msgTextMine: { color: colors.onPrimary },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, marginHorizontal: 2 },
