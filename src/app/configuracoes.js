@@ -10,6 +10,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { deviceApi } from '../api/deviceApi';
 import { groupsApi } from '../api/groupsApi';
+import { messagesApi } from '../api/messagesApi';
 import Button from '../components/Button';
 import TextField from '../components/TextField';
 import Tabs from '../components/Tabs';
@@ -175,15 +176,15 @@ function DeviceTab() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: -6 }}>
             {connected ? <LiveDot /> : <View style={styles.offDot} />}
             <Text style={[type.label, { color: connected ? colors.signal : colors.textMuted }]}>
-              {connected ? 'Conectado' : 'Desconectado'}
+              {busyRadio ? 'Sincronizando rádio' : connected ? 'Pronto' : 'Desconectado'}
             </Text>
           </View>
           <Text style={type.small}>Pelo Bluetooth</Text>
         </View>
         <Text style={styles.instName}>{connected ? connected.name : '— — —'}</Text>
         <View style={styles.instGrid}>
-          <Cell label="Sinal" value={connected ? sig.title : '—'} />
-          <Cell label="Alcance" value={connected ? (sig.level >= 3 ? 'Bom' : sig.level === 2 ? 'Médio' : 'Curto') : '—'} />
+          <Cell label="Sinal Bluetooth" value={connected ? sig.title : '—'} />
+          <Cell label="Rádio" value={connected ? (busyRadio ? 'Sincronizando' : 'Pronto') : '—'} />
         </View>
         {connected ? (
           <Pressable
@@ -242,12 +243,12 @@ function DeviceTab() {
               <SignalMeter level={s.level} height={18} />
               <View style={{ flex: 1, marginLeft: 14 }}>
                 <Text style={styles.rowTitle}>{r.name}</Text>
-                <Text style={type.small}>Sinal {s.label}</Text>
+                <Text style={type.small}>Sinal Bluetooth {s.label}</Text>
               </View>
               {busyRadio === r.id ? (
                 <ActivityIndicator color={colors.primary} />
               ) : r.connected ? (
-                <Text style={[type.label, { color: colors.signal }]}>Conectado</Text>
+                <Text style={[type.label, { color: colors.signal }]}>Em uso</Text>
               ) : (
                 <Text style={[type.label, { color: colors.primary }]}>Usar este</Text>
               )}
@@ -289,6 +290,8 @@ function DeviceTab() {
       </View>
 
       <QuickEditor profile={profile} onSaved={setProfile} />
+
+      <FirmwareReleases />
     </View>
   );
 }
@@ -399,6 +402,75 @@ function QuickEditor({ profile, onSaved }) {
   );
 }
 
+// Versões de firmware do Meshtastic (integração REST da disciplina, §8 da especificação):
+// consulta manual à API pública de releases do GitHub. Sem internet, mostra a última
+// consulta salva. Só informa: não instala nada no rádio nem envia dados da trilha.
+const RELEASES_URL = 'https://api.github.com/repos/meshtastic/firmware/releases?per_page=5';
+const RELEASES_CACHE = 'elo.firmwareReleases';
+function readReleasesCache() {
+  try { return JSON.parse(globalThis.localStorage?.getItem(RELEASES_CACHE) ?? 'null'); } catch { return null; }
+}
+function FirmwareReleases() {
+  const [data, setData] = useState(readReleasesCache);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const check = async () => {
+    setLoading(true);
+    setError(null);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    try {
+      const res = await fetch(RELEASES_URL, { headers: { Accept: 'application/vnd.github+json' }, signal: controller.signal });
+      if (res.status === 403 || res.status === 429) throw new Error('Limite de consultas do GitHub atingido. Tente mais tarde.');
+      if (!res.ok) throw new Error(`O GitHub respondeu com erro ${res.status}.`);
+      const list = await res.json();
+      const next = {
+        checkedAt: new Date().toISOString(),
+        releases: list.map((r) => ({ tag: r.tag_name, date: r.published_at, pre: r.prerelease })),
+      };
+      setData(next);
+      try { globalThis.localStorage?.setItem(RELEASES_CACHE, JSON.stringify(next)); } catch { /* sem cache local: segue */ }
+    } catch (e) {
+      setError(e.name === 'AbortError' || e instanceof TypeError ? 'Sem internet agora. O rádio continua funcionando normalmente.' : e.message);
+    } finally {
+      clearTimeout(timer);
+      setLoading(false);
+    }
+  };
+  return (
+    <View style={{ marginTop: 28 }}>
+      <View style={styles.labelRow}>
+        <Text style={styles.label}>Versões de firmware</Text>
+        <Pressable onPress={check} disabled={loading} style={styles.scanBtn} accessibilityRole="button" accessibilityLabel="Consultar versões de firmware no GitHub">
+          {loading ? <ActivityIndicator size="small" color={colors.primary} /> : <Ionicons name="cloud-download-outline" size={14} color={colors.primary} />}
+          <Text style={styles.scanText}>{loading ? 'Consultando' : 'Consultar'}</Text>
+        </Pressable>
+      </View>
+      <Text style={[type.small, { marginBottom: 10 }]}>Lançamentos do Meshtastic no GitHub. Precisa de internet; não instala nada no rádio.</Text>
+      {error ? (
+        <View style={styles.errorRow}>
+          <Ionicons name="cloud-offline-outline" size={14} color={colors.warning} />
+          <Text style={[type.small, { flex: 1, color: colors.text }]}>{error}</Text>
+        </View>
+      ) : null}
+      {data?.releases?.length ? (
+        <View style={[styles.list, { marginTop: 8 }]}>
+          {data.releases.map((r, i) => (
+            <View key={r.tag} style={[styles.listRow, i > 0 && styles.listRowBorder]}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.rowTitle}>{r.tag}</Text>
+                <Text style={type.small}>{r.date ? new Date(r.date).toLocaleDateString('pt-BR') : 'Data desconhecida'}</Text>
+              </View>
+              <Text style={[type.label, { color: r.pre ? colors.warning : colors.signal }]}>{r.pre ? 'Pré-lançamento' : 'Estável'}</Text>
+            </View>
+          ))}
+        </View>
+      ) : !error ? <Text style={type.small}>Nenhuma consulta feita ainda.</Text> : null}
+      {data?.checkedAt ? <Text style={[type.meta, { marginTop: 8 }]}>Consultado em {new Date(data.checkedAt).toLocaleString('pt-BR')}</Text> : null}
+    </View>
+  );
+}
+
 function Cell({ label, value }) {
   return (
     <View style={{ flex: 1 }}>
@@ -419,6 +491,7 @@ export function GroupTab({ groupId }) {
   const [profile, setProfile] = useState(null);
   const [group, setGroup] = useState(null);
   const [members, setMembers] = useState([]);
+  const [authors, setAuthors] = useState([]); // quem já falou no canal
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState(null);
   const [sending, setSending] = useState(false);
@@ -426,7 +499,10 @@ export function GroupTab({ groupId }) {
   const load = useCallback(async () => {
     setStatus('loading');
     try {
-      const [p, m, g] = await Promise.all([deviceApi.profile(), groupsApi.members(groupId), groupsApi.getById(groupId)]);
+      const [p, m, g, msgs] = await Promise.all([
+        deviceApi.profile(), groupsApi.members(groupId), groupsApi.getById(groupId), messagesApi.list(groupId),
+      ]);
+      setAuthors([...new Set(msgs.filter((x) => !x.mine).map((x) => x.author))]);
       setProfile(p);
       setGroup(g);
       setMembers(m);
@@ -473,10 +549,18 @@ export function GroupTab({ groupId }) {
 
   const me = members.find((m) => m.isMe);
   const on = profile.shareLocation;
-  const ageMin = (m) => (Date.now() - new Date(m.updatedAt).getTime()) / 60000;
-  const myStale = me ? ageMin(me) > 5 : false;
+  // Para envio desejado a cada 60 s, posição com mais de 3 min já é antiga (RF-18)
+  const ageMin = (m) => (m.updatedAt ? (Date.now() - new Date(m.updatedAt).getTime()) / 60000 : Infinity);
+  const myStale = me ? ageMin(me) > 3 : false;
   // Posições mais recentes primeiro; você por último (já sabe onde está)
-  const sorted = [...members].sort((x, y) => (x.isMe - y.isMe) || (new Date(y.updatedAt) - new Date(x.updatedAt)));
+  // Pessoas vistas = quem mandou posição ou mensagem neste canal; sem posição aparece como tal
+  const known = new Set(members.map((m) => m.name));
+  const people = [
+    ...members,
+    ...authors.filter((a) => !known.has(a)).map((a) => ({ id: `msg-${a}`, name: a, isMe: false, noPosition: true })),
+  ];
+  const others = people.filter((m) => !m.isMe);
+  const sorted = [...people].sort((x, y) => (x.isMe - y.isMe) || (!!x.noPosition - !!y.noPosition) || (ageMin(x) - ageMin(y)));
 
   return (
     <View>
@@ -504,31 +588,31 @@ export function GroupTab({ groupId }) {
       ) : null}
       <View style={styles.labelRow}>
         <Text style={styles.label}>
-          {members.length} de {group?.members ?? members.length} compartilhando posição
+          {others.length === 1 ? '1 pessoa vista neste grupo' : `${others.length} pessoas vistas neste grupo`}
         </Text>
       </View>
-      {group && members.length < group.members ? (
-        <Text style={[type.small, { marginTop: -4, marginBottom: 12 }]}>
-          Os outros {group.members - members.length} membros não estão compartilhando posição agora.
-        </Text>
-      ) : null}
-      {members.length === 0 ? <EmptyView text="Ninguém deste grupo está compartilhando posição." /> : null}
-      <View style={members.length ? styles.list : null}>
+      <Text style={[type.small, { marginTop: -4, marginBottom: 12 }]}>
+        Quem mandou mensagem ou posição pelo rádio. Um canal não tem lista de inscritos.
+      </Text>
+      {others.length === 0 ? <EmptyView text="Nenhuma outra pessoa vista ainda." /> : null}
+      <View style={people.length ? styles.list : null}>
         {sorted.map((m, i) => {
-          const minutes = (Date.now() - new Date(m.updatedAt).getTime()) / 60000;
-          const stale = minutes > 5;
-          const dist = me && !m.isMe ? distanceMeters(me, m) : null;
+          const stale = !m.noPosition && ageMin(m) > 3;
+          const dist = me && !m.isMe && !m.noPosition ? distanceMeters(me, m) : null;
           return (
             <View key={m.id} style={[styles.memberRow, i > 0 && styles.listRowBorder]}>
-              <Avatar name={m.name} size={42} status={stale ? colors.warning : colors.signal} />
+              <Avatar name={m.name} size={42} status={m.noPosition ? null : stale ? colors.warning : colors.signal} />
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <Text style={styles.rowTitle}>
                   {m.name}{m.isMe ? <Text style={styles.you}>  você</Text> : null}
                 </Text>
                 <View style={styles.memberMeta}>
-                  {stale ? <Ionicons name="time-outline" size={14} color={colors.warning} /> : null}
+                  {m.noPosition ? <Ionicons name="location-outline" size={14} color={colors.textMuted} /> : stale ? <Ionicons name="time-outline" size={14} color={colors.warning} /> : null}
                   <Text style={[type.data, stale && { color: colors.warning }]}>
-                    {stale ? `Posição há ${timeShort(m.updatedAt)}` : `±${m.accuracy} m · há ${timeShort(m.updatedAt)}`}
+                    {m.noPosition ? 'Sem posição'
+                      : !m.updatedAt ? 'Horário da posição desconhecido'
+                        : stale ? `Posição antiga · há ${timeShort(m.updatedAt)}`
+                          : `${m.accuracy ? `±${m.accuracy} m · ` : ''}há ${timeShort(m.updatedAt)}`}
                   </Text>
                 </View>
                 {dist !== null ? (
@@ -542,7 +626,7 @@ export function GroupTab({ groupId }) {
                 <Text style={[styles.dist, (stale || myStale) && dist !== null && styles.distOld]}>
                   {dist !== null ? `${stale || myStale ? '~' : ''}${formatDistance(dist)}` : m.isMe ? '' : '—'}
                 </Text>
-                {m.isMe ? null : <Pressable
+                {m.isMe || m.noPosition ? null : <Pressable
                   style={({ pressed }) => [styles.mapBtn, pressed && { backgroundColor: colors.primarySoft }]}
                   accessibilityRole="button"
                   accessibilityLabel={`Copiar coordenadas de ${m.name}`}
@@ -580,7 +664,7 @@ export function GroupTab({ groupId }) {
         />
       </View>
 
-      <Text style={[styles.label, { marginTop: 24 }]}>Intervalo de envio</Text>
+      <Text style={[styles.label, { marginTop: 24 }]}>Intervalo desejado de envio</Text>
       <View style={[styles.intervals, !on && { opacity: 0.4 }]}>
         {INTERVALS.map((s) => {
           const sel = s === profile.updateInterval;

@@ -17,14 +17,29 @@ const TOPICS = [
     text: 'O ELO conversa com um rádio LoRa pelo Bluetooth. O rádio leva as mensagens até uns 10 km, sem torre de celular. Por isso cada mensagem precisa ser curta: cerca de 200 letras.',
   },
   {
+    icon: 'checkmark-done-outline',
+    title: 'O que o ✓ quer dizer',
+    text: '"Enviando": a mensagem está indo para o seu rádio. "Enviado à rede" (✓): o rádio transmitiu pelo LoRa. "Sem confirmação": o rádio não respondeu a tempo; a mensagem pode ter saído, então só reenvie se precisar. "Falhou": não saiu; toque para tentar de novo. O rádio não sabe quem leu.',
+  },
+  {
+    icon: 'qr-code-outline',
+    title: 'Convidar alguém',
+    text: 'No chat, abra o menu "…" e toque em "Convite do grupo". Mostre o QR para quem está ao lado ou compartilhe o link. A outra pessoa cola o link em Novo grupo > Entrar. Não precisa de internet.',
+  },
+  {
+    icon: 'people-outline',
+    title: 'Pessoas vistas',
+    text: 'Um canal de rádio não tem lista de inscritos. O ELO mostra quem já mandou mensagem ou posição no grupo. A posição fica "antiga" depois de 3 minutos sem atualização.',
+  },
+  {
     icon: 'chatbubble-ellipses-outline',
     title: 'Mensagens',
-    text: 'Embaixo do campo de texto, a barra mostra se a mensagem "Cabe", está "Quase cheia" ou quantas letras é preciso cortar. Acentos e emojis ocupam mais espaço.',
+    text: 'Embaixo do campo de texto, a barra mostra se a mensagem "Cabe", está "Quase cheia" ou quantas letras é preciso cortar. Acentos e emojis ocupam mais espaço. Fotos não são enviadas: o rádio só leva texto e posição.',
   },
   {
     icon: 'flash-outline',
     title: 'Mensagens prontas',
-    text: 'OK, Parado, Chegando e a sua posição saem com um toque, pensado para quem está de luva. A mensagem aparece tracejada na conversa por 4 segundos, com "Cancelar". O ✓ verde quer dizer que o rádio transmitiu; não confirma que todos receberam.',
+    text: 'OK, Parado, Chegando e a sua posição saem com um toque, pensado para quem está de luva. A mensagem aparece tracejada na conversa por 4 segundos, com "Cancelar".',
   },
   {
     icon: 'create-outline',

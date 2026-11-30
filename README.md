@@ -87,10 +87,10 @@ Referências: Gaia GPS, Garmin inReach, Arc'teryx e painéis da Teenage Engineer
 | Requisito | Onde está |
 |---|---|
 | **3+ telas com navegação** | Boas-vindas → Grupos → Chat / Novo grupo / Ajustes, mais Equipe e Como funciona (7 telas, Expo Router) |
-| **3+ interações** | Busca de grupos · filtro Todos/Ativos/Silêncio · excluir com confirmação (segurar o grupo ou menu ⋮ do chat) · selecionar/conectar rádio · alternar compartilhamento de localização · escolher intervalo · reenviar mensagem que falhou · anexar foto da galeria ou a própria posição no chat (clipe) · colar convite · puxar para atualizar |
+| **3+ interações** | Busca de grupos · filtro Todos/Ativos/Silêncio · excluir com confirmação (segurar o grupo ou menu ⋮ do chat) · selecionar/conectar rádio · alternar compartilhamento de localização · escolher intervalo · reenviar mensagem que falhou · mensagens prontas e a própria posição no chat · SOS (segurar 1 s) · convite com QR code · colar convite · fixar grupo · puxar para atualizar |
 | **Formulário com 5+ campos** | "Criar grupo": nome, destino, data de saída, máx. membros, contato de emergência, descrição (6 campos) |
 | **Obrigatórios + 2 regras extras** | Nome 3–30 caracteres · data DD/MM/AAAA válida, não no passado e em até 1 ano · membros inteiro entre 2 e 50 · telefone com 10–11 dígitos · descrição até 200. Erros aparecem em vermelho abaixo do campo |
-| **3+ operações HTTP** | `GET` (grupos, mensagens, rádios, membros, perfil, minha posição) · `POST` (criar grupo, enviar mensagem, foto ou posição) · `PATCH` (perfil, entrar em grupo, membro) · `PUT` (conectar/desconectar rádio) · `DELETE` (excluir grupo) |
+| **3+ operações HTTP** | `GET` (grupos, mensagens, rádios, membros, perfil, minha posição) · `POST` (criar grupo, enviar mensagem ou posição) · `PATCH` (perfil, entrar em grupo, membro, fixar, marcar como lido) · `PUT` (conectar/desconectar rádio) · `DELETE` (excluir grupo) |
 | **Carregando / sucesso / erro** | Indicadores de carregamento nas listas e botões · toast verde de sucesso · toast vermelho e telas de erro |
 | **Falha de comunicação** | Desligue a API (Ctrl+C no `npm run api`): a lista mostra "Falha de comunicação" com **Tentar novamente**; no chat, a mensagem fica vermelha e pode ser reenviada com um toque quando a API voltar |
 | **Separação de responsabilidades** | `app/` (interface) · `validation/` (regras) · `api/` (HTTP) |
@@ -99,10 +99,13 @@ Referências: Gaia GPS, Garmin inReach, Arc'teryx e painéis da Teenage Engineer
 
 1. Boas-vindas → Grupos: mostrar busca e filtro.
 2. **+ Novo grupo**: tentar criar vazio (erros), corrigir campos, criar (POST) → aparece na lista.
-3. Aba **Entrar em grupo**: convite `SERRA-AZUL-123` (inválido) e depois `elo://convite/serra-azul-a8k2x`.
-4. Abrir o chat, enviar mensagem (POST), mostrar contador de 200 bytes. No clipe, enviar
-   "Minha posição" (vira cartão de coordenadas) e uma foto da galeria. Tocar no ícone de
-   membros da barra do rádio abre a posição de cada um.
+3. Aba **Entrar**: convite `SERRA-AZUL-123` (inválido) e depois `https://meshtastic.org/e/#serra-azul-a8k2x`.
+4. Abrir o chat, enviar mensagem (POST) e ver "Enviando" → "Enviado à rede"; mostrar o medidor
+   de 200 bytes. Tocar em "Posição" (vira cartão de coordenadas). No menu "…", abrir
+   "Convite do grupo" (QR code). Tocar em "pessoas vistas" abre a Equipe com posição e distância.
+   Fotos não são enviadas: o rádio LoRa só leva texto e posição.
 5. **Desligar a API**, enviar mensagem → falha → religar → tocar para reenviar.
-6. Configurações: renomear (PATCH), trocar de rádio (PUT), desconectar → botão "Criar grupo" fica bloqueado.
+6. Ajustes: rádio em primeiro lugar, trocar de rádio (PUT), desconectar → "Criar grupo" vira "Conectar rádio".
+   Em "Versões de firmware", consultar a API pública de releases do GitHub (REST externo; sem internet
+   mostra a última consulta).
 7. Segurar um grupo → confirmar exclusão (DELETE).

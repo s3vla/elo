@@ -17,12 +17,12 @@ const db = {
       id: 1, name: 'Expedição Serra Azul', destination: 'Pico da Serra Azul',
       departureDate: inDays(3), maxMembers: 15, emergencyContact: '(51) 99876-5432',
       description: 'Subida pelo lado norte, acampamento no platô.',
-      members: 12, lastActivity: ago(2), image: 'thumb1', inviteCode: 'serra-azul-a8k2x',
+      members: 12, lastActivity: ago(2), image: 'thumb1', inviteCode: 'serra-azul-a8k2x', lastReadAt: ago(7),
     },
     {
       id: 2, name: 'Trilha do Vale', destination: 'Vale do Itaimbezinho',
       departureDate: inDays(10), maxMembers: 10, emergencyContact: '(54) 99123-4567',
-      description: '', members: 8, lastActivity: ago(15), image: 'thumb2', inviteCode: 'trilha-vale-p3m9q',
+      description: '', members: 8, lastActivity: ago(15), image: 'thumb2', inviteCode: 'trilha-vale-p3m9q', lastReadAt: ago(20),
     },
     {
       id: 3, name: 'Acampamento Norte', destination: 'Lago Norte',
@@ -39,7 +39,7 @@ const db = {
     { id: 1, groupId: 1, author: 'Carlos', mine: false, text: 'Pessoal, já avistamos o ponto de acampamento.', createdAt: ago(9) },
     { id: 2, groupId: 1, author: 'Giandro', mine: true, text: 'Beleza! Estamos chegando em 20 minutos.', createdAt: ago(6) },
     { id: 3, groupId: 1, author: 'Mariana', mine: false, text: 'Aqui o sinal está forte.', createdAt: ago(5) },
-    { id: 4, groupId: 1, author: 'Giandro', mine: true, text: '', image: 'photo_sunset', createdAt: ago(4) },
+    { id: 4, groupId: 1, author: 'Giandro', mine: true, text: 'Vamos parar no mirante para o grupo se juntar.', createdAt: ago(4) },
     { id: 5, groupId: 1, author: 'Rafa', mine: false, text: 'Coordenadas do local:\n29.6941° S, 51.1234° W', createdAt: ago(3) },
     { id: 6, groupId: 2, author: 'Mariana', mine: false, text: 'Saímos às 6h do estacionamento.', createdAt: ago(15) },
   ],

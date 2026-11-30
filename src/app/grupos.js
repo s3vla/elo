@@ -11,6 +11,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { groupsApi } from '../api/groupsApi';
 import { deviceApi } from '../api/deviceApi';
+import { messagesApi } from '../api/messagesApi';
 import RadioCard from '../components/RadioCard';
 import StatusMark, { STATUS_LABEL, STATUS_TEXT } from '../components/StatusMark';
 import { applyTheme } from '../theme/useTheme';
@@ -85,8 +86,17 @@ export default function GroupsScreen() {
   const load = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setStatus('loading');
     try {
-      const [list, connected] = await Promise.all([groupsApi.list(), deviceApi.connectedRadio()]);
-      setGroups(list);
+      const [list, connected, msgs] = await Promise.all([groupsApi.list(), deviceApi.connectedRadio(), messagesApi.all()]);
+      // Por grupo: não lidas (depois do cursor de leitura) e pessoas vistas (remetentes distintos)
+      setGroups(list.map((g) => {
+        const mine = msgs.filter((m) => m.groupId === g.id);
+        const readAt = g.lastReadAt ? new Date(g.lastReadAt).getTime() : 0;
+        return {
+          ...g,
+          unread: mine.filter((m) => !m.mine && new Date(m.createdAt).getTime() > readAt).length,
+          seen: new Set(mine.filter((m) => !m.mine).map((m) => m.author)).size,
+        };
+      }));
       setRadio(connected);
       setStatus('ready');
       setError(null);
@@ -279,11 +289,16 @@ export default function GroupsScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
               {item.pinned ? <Ionicons name="pin" size={14} color={colors.textMuted} accessibilityLabel="Fixado" /> : null}
               <Text style={[styles.rowTitle, { flexShrink: 1 }]} numberOfLines={1}>{item.name}</Text>
+              {item.unread ? (
+                <View style={styles.unread} accessibilityLabel={`${item.unread} ${item.unread === 1 ? 'mensagem nova' : 'mensagens novas'}`}>
+                  <Text style={styles.unreadText}>{item.unread} {item.unread === 1 ? 'nova' : 'novas'}</Text>
+                </View>
+              ) : null}
             </View>
-            <View style={styles.metaRow} accessibilityLabel={`${item.members} de ${item.maxMembers ?? '—'} membros${dep ? `, ${dep}` : ''}`}>
+            <View style={styles.metaRow} accessibilityLabel={`${item.seen === 1 ? '1 pessoa vista' : `${item.seen ?? 0} pessoas vistas`}${dep ? `, ${dep}` : ''}`}>
               <Ionicons name="people-outline" size={14} color={colors.textMuted} />
               <Text style={[styles.rowMeta, { marginTop: 0, flexShrink: 1 }]} numberOfLines={1}>
-                {item.members}/{item.maxMembers ?? '—'}{dep ? ` · ${dep}` : ''}
+                {[item.seen ? `${item.seen} ${item.seen === 1 ? 'vista' : 'vistas'}` : null, dep].filter(Boolean).join(' · ') || 'Ninguém visto ainda'}
               </Text>
             </View>
             <View style={styles.statusRow}>
@@ -413,6 +428,8 @@ const styles = themed((colors) => ({
   rowTitle: { fontFamily: fonts.bodySemi, color: colors.text, fontSize: 16 },
   rowMeta: { ...type.meta, marginTop: 5, letterSpacing: 0 },
   rowRight: { alignItems: 'flex-end', justifyContent: 'space-between', alignSelf: 'stretch', paddingVertical: 4, marginLeft: 10 },
+  unread: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: colors.primary },
+  unreadText: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.onPrimary },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 5 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
   statusText: { ...type.meta, color: colors.text },

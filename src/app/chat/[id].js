@@ -4,15 +4,16 @@
 // Anexo (clipe): foto da galeria ou "minha posição" (vira cartão de coordenadas).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Animated, FlatList, Image, KeyboardAvoidingView, Linking, Platform, Pressable,
+  ActivityIndicator, Animated, FlatList, Image, KeyboardAvoidingView, Linking, Platform, Pressable, Share,
   StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Path } from 'react-native-svg';
-import * as ImagePicker from 'expo-image-picker';
 import * as Clipboard from 'expo-clipboard';
+import QRCode from 'react-native-qrcode-svg';
+import { inviteLink } from '../../utils/invite';
 import { groupsApi } from '../../api/groupsApi';
 import { messagesApi } from '../../api/messagesApi';
 import { deviceApi } from '../../api/deviceApi';
@@ -54,7 +55,6 @@ export default function ChatScreen() {
   const [error, setError] = useState(null);
   const [text, setText] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
-  const [attachOpen, setAttachOpen] = useState(false);
   const [locating, setLocating] = useState(false);
   const [inputFocused, setInputFocused] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(convite === '1');
@@ -63,11 +63,11 @@ export default function ChatScreen() {
 
   // Web: Esc fecha o menu "…" e o menu do clipe
   useEffect(() => {
-    if (Platform.OS !== 'web' || (!menuOpen && !attachOpen)) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') { setMenuOpen(false); setAttachOpen(false); } };
+    if (Platform.OS !== 'web' || (!menuOpen && !inviteOpen)) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') { setMenuOpen(false); setInviteOpen(false); } };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [menuOpen, attachOpen]);
+  }, [menuOpen, inviteOpen]);
   const [composerH, setComposerH] = useState(140);
   const near = { bottom: composerH + 8 }; // avisos do chat perto do polegar, acima do compositor
   // Na tela do chat todo aviso aparece embaixo: no topo cobriria o SOS e o menu
@@ -83,6 +83,7 @@ export default function ChatScreen() {
         deviceApi.profile(),
       ]);
       setGroup(g);
+      groupsApi.markRead(id).catch(() => {}); // cursor de leitura é local; falha não bloqueia o chat
       setMessages(msgs.map((m) => ({ ...m, state: 'sent' })));
       setRadio(r);
       setMe(profile.name);
@@ -116,8 +117,12 @@ export default function ChatScreen() {
       setMessages((prev) => prev.map((m) => (m.id === localId ? { ...saved, state: 'sent' } : m)));
       groupsApi.touch(id).catch(() => {});
     } catch (e) {
-      setMessages((prev) => prev.map((m) => (m.id === localId ? { ...m, state: 'failed' } : m)));
-      say(`${e.message} Toque na mensagem para reenviar.`, 'txfail');
+      // Resposta perdida (timeout) não é falha: o pacote pode ter saído. Não reenviar sozinho.
+      const state = e.kind === 'timeout' ? 'unconfirmed' : 'failed';
+      setMessages((prev) => prev.map((m) => (m.id === localId ? { ...m, state } : m)));
+      say(state === 'unconfirmed'
+        ? 'Sem confirmação do rádio. Toque na mensagem para tentar de novo, se precisar.'
+        : `${e.message} Toque na mensagem para reenviar.`, 'txfail');
     }
   };
 
@@ -205,35 +210,7 @@ export default function ChatScreen() {
     });
   };
 
-  const openAttach = () => {
-    if (!radio) {
-      say('Conecte um rádio para transmitir.', 'check');
-      return;
-    }
-    haptic.tap();
-    setAttachOpen((v) => !v);
-  };
-
-  const sendPhoto = async () => {
-    setAttachOpen(false);
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      say('Permita o acesso às fotos para anexar.', 'check');
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 0.3, // o rádio manda uma prévia comprimida
-      allowsEditing: true,
-      aspect: [16, 9],
-    });
-    if (result.canceled || !result.assets?.length) return;
-    haptic.tap();
-    post('', { imageUri: result.assets[0].uri });
-  };
-
   const sendPosition = async () => {
-    setAttachOpen(false);
     setLocating(true);
     try {
       const pos = await groupsApi.myPosition(id);
@@ -279,8 +256,12 @@ export default function ChatScreen() {
 
   const sig = signalInfo(radio?.signal);
 
+  // Pessoas vistas = outros remetentes distintos neste canal (um canal não tem lista de inscritos)
+  const seenCount = new Set(messages.filter((m) => !m.mine && m.state !== 'pending').map((m) => m.author)).size;
+  const lastMineId = [...messages].reverse().find((m) => m.mine && m.state !== 'pending')?.id;
+
   const renderItem = ({ item, index }) => {
-    const failed = item.state === 'failed';
+    const failed = item.state === 'failed' || item.state === 'unconfirmed';
     const prev = messages[index - 1];
     const grouped = prev && prev.author === item.author && prev.mine === item.mine;
     const coords = parseCoordinates(item.text);
@@ -326,17 +307,8 @@ export default function ChatScreen() {
               </View>
             )}
             <View style={[styles.meta, item.mine && { justifyContent: 'flex-end' }]}>
-              {failed ? <Ionicons name="alert-circle" size={13} color={colors.danger} /> : null}
-              <Text style={[styles.time, failed && { color: colors.danger }]}>
-                {failed ? 'Não enviada · toque para reenviar' : hourMinute(item.createdAt)}
-              </Text>
-              {item.mine && !failed ? (
-                item.state === 'sending' ? (
-                  <ActivityIndicator size={10} color={colors.textMuted} />
-                ) : (
-                  <Ionicons name="checkmark" size={14} color={colors.signal} accessibilityLabel="Transmitido pelo rádio" />
-                )
-              ) : null}
+              <Text style={styles.time}>{hourMinute(item.createdAt)}</Text>
+              {item.mine ? <SendState state={item.state} showSent={item.id === lastMineId} /> : null}
             </View>
           </View>
         </Pressable>
@@ -368,10 +340,6 @@ export default function ChatScreen() {
         </Pressable>
       </View>
 
-      {inviteOpen && group.inviteCode ? (
-        <InvitePanel code={group.inviteCode} onClose={() => setInviteOpen(false)} onCopied={() => { setInviteOpen(false); say('Convite copiado. Mande pelo rádio ou por mensagem.', 'success'); }} />
-      ) : null}
-
       {/* Telemetria do canal */}
       <View style={styles.telemetry}>
         {radio ? <LiveDot size={6} /> : <View style={[styles.deadDot]} />}
@@ -381,8 +349,9 @@ export default function ChatScreen() {
         {radio ? (
           <>
             <Text style={styles.sep}>·</Text>
+            <Ionicons name="bluetooth" size={13} color={colors.textMuted} accessibilityLabel="Sinal Bluetooth" />
             <SignalMeter level={sig.level} height={12} />
-            <Text style={type.data}>Sinal {sig.label}</Text>
+            <Text style={type.data} numberOfLines={1}>{sig.label}</Text>
           </>
         ) : null}
         <View style={{ flex: 1 }} />
@@ -390,10 +359,10 @@ export default function ChatScreen() {
           onPress={() => router.push(`/membros/${id}`)}
           style={styles.membersBtn}
           accessibilityRole="button"
-          accessibilityLabel={`Equipe: ${group.members} membros. Ver posição e distância`}
+          accessibilityLabel={`Pessoas vistas neste grupo: ${seenCount}. Ver equipe, posição e distância`}
         >
           <Ionicons name="people-outline" size={16} color={colors.text} />
-          <Text style={[type.data, { color: colors.text }]}>Equipe · {group.members}</Text>
+          <Text style={[type.data, { color: colors.text }]}>{seenCount === 1 ? '1 vista' : `${seenCount} vistas`}</Text>
         </Pressable>
       </View>
 
@@ -456,26 +425,7 @@ export default function ChatScreen() {
       />
 
       <View style={[styles.composer, { paddingBottom: insets.bottom + 8 }]} onLayout={(e) => setComposerH(e.nativeEvent.layout.height)}>
-        {attachOpen ? (
-          <View style={styles.attachSheet}>
-            <Pressable style={styles.attachItem} onPress={sendPhoto} accessibilityRole="button">
-              <View style={styles.attachIcon}><Ionicons name="image-outline" size={20} color={colors.primary} /></View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.menuText}>Foto da galeria</Text>
-                <Text style={type.small}>Prévia leve, para caber no rádio</Text>
-              </View>
-            </Pressable>
-            <View style={styles.menuRule} />
-            <Pressable style={styles.attachItem} onPress={sendPosition} accessibilityRole="button">
-              <View style={styles.attachIcon}><Ionicons name="locate-outline" size={20} color={colors.primary} /></View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.menuText}>Minha posição</Text>
-                <Text style={type.small}>Última leitura do GPS</Text>
-              </View>
-            </Pressable>
-          </View>
-        ) : null}
-        {!attachOpen && !text ? (
+        {!text ? (
           <View style={styles.quickRow}>
             {quickList.map((q, qi) => (
               <Pressable
@@ -501,19 +451,6 @@ export default function ChatScreen() {
           </View>
         ) : null}
         <View style={styles.inputRow}>
-          <Pressable
-            onPress={openAttach}
-            disabled={locating}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.attachBtn, attachOpen && styles.attachBtnOn, pressed && { opacity: 0.7 }]}
-            accessibilityLabel="Anexar foto ou posição"
-          >
-            {locating ? (
-              <ActivityIndicator size="small" color={colors.primary} />
-            ) : (
-              <Ionicons name={attachOpen ? 'close' : 'attach'} size={22} color={attachOpen ? colors.primary : colors.text} />
-            )}
-          </Pressable>
           <View style={[styles.inputBox, inputFocused && styles.inputBoxFocus, overLimit && styles.inputBoxOver]}>
             <TextInput
               onFocus={() => setInputFocused(true)}
@@ -579,6 +516,14 @@ export default function ChatScreen() {
         </View>
         ) : null}
       </View>
+      {inviteOpen && group.inviteCode ? (
+        <InviteSheet
+          name={group.name}
+          code={group.inviteCode}
+          onClose={() => setInviteOpen(false)}
+          onCopied={() => { setInviteOpen(false); say('Convite copiado. Cole na aba Entrar do outro celular.', 'success'); }}
+        />
+      ) : null}
     </KeyboardAvoidingView>
   );
 }
@@ -607,26 +552,79 @@ function ChatPhoto({ uri, dim }) {
 
 // Botão SOS: precisa segurar 1 s (o anel enche) para não disparar sem querer.
 // Leitor de tela: a ação padrão abre uma confirmação.
-// Convite para outra pessoa entrar no grupo (aparece ao criar e no menu "…")
-function InvitePanel({ code, onClose, onCopied }) {
-  const link = `elo://convite/${code}`;
+// Convite (RF-09): QR code gerado no próprio aparelho (sem serviço web), link para
+// copiar e o compartilhamento do sistema. Quem recebe cola o link na aba Entrar.
+function InviteSheet({ name, code, onClose, onCopied }) {
+  const link = inviteLink(code);
   const copy = async () => { await Clipboard.setStringAsync(link); haptic.tap(); onCopied(); };
+  const share = async () => {
+    try {
+      await Share.share({ message: `Convite para "${name}" no ELO: ${link}` });
+    } catch {
+      copy(); // sem compartilhamento no sistema (ex.: navegador): copia o link
+    }
+  };
   return (
-    <View style={styles.invite} accessibilityLiveRegion="polite">
-      <View style={{ flex: 1 }}>
-        <Text style={type.label}>Convite do grupo</Text>
+    <View style={styles.sheetBackdrop}>
+      <Pressable style={styles.sheetScrim} onPress={onClose} accessibilityLabel="Fechar convite" />
+      <View style={styles.sheet} accessibilityViewIsModal>
+        <View style={styles.sheetHead}>
+          <Text style={[type.h3, { flex: 1 }]} accessibilityRole="header">Convite do grupo</Text>
+          <Pressable onPress={onClose} style={styles.sheetClose} accessibilityRole="button" accessibilityLabel="Fechar">
+            <Ionicons name="close" size={22} color={colors.text} />
+          </Pressable>
+        </View>
+        <Text style={type.small}>Mostre o QR para quem está ao seu lado ou mande o link. Funciona sem internet.</Text>
+        <View style={styles.qrBox} accessibilityLabel={`QR code do convite de ${name}`}>
+          <QRCode value={link} size={180} color="#0B0F11" backgroundColor="#FFFFFF" quietZone={10} />
+        </View>
         <Text style={styles.inviteCode} selectable>{link}</Text>
-        <Text style={type.small}>Quem tiver o convite entra pela aba Entrar, em Novo grupo.</Text>
+        <View style={styles.sheetActions}>
+          <Pressable onPress={copy} style={({ pressed }) => [styles.sheetBtn, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel="Copiar convite">
+            <Ionicons name="copy-outline" size={18} color={colors.text} />
+            <Text style={styles.sheetBtnText}>Copiar link</Text>
+          </Pressable>
+          <Pressable onPress={share} style={({ pressed }) => [styles.sheetBtn, styles.sheetBtnMain, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel="Compartilhar convite">
+            <Ionicons name="share-social-outline" size={18} color={colors.onPrimary} />
+            <Text style={[styles.sheetBtnText, { color: colors.onPrimary }]}>Compartilhar</Text>
+          </Pressable>
+        </View>
       </View>
-      <View style={{ gap: 8 }}>
-        <Pressable onPress={copy} style={({ pressed }) => [styles.coordBtn, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel="Copiar convite">
-          <Ionicons name="copy-outline" size={16} color={colors.primary} />
-          <Text style={styles.coordBtnText}>Copiar</Text>
-        </Pressable>
-        <Pressable onPress={onClose} style={({ pressed }) => [styles.coordLink, { alignItems: 'center' }, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel="Fechar convite">
-          <Text style={type.meta}>Fechar</Text>
-        </Pressable>
+    </View>
+  );
+}
+
+// Estado do envio (RF-13): o rádio só sabe se o pacote saiu para a rede.
+// Nunca "lido" nem "entregue a todos".
+function SendState({ state, showSent }) {
+  if (state === 'sending') {
+    return (
+      <View style={styles.stateRow}>
+        <ActivityIndicator size={10} color={colors.textMuted} />
+        <Text style={styles.time}>Enviando</Text>
       </View>
+    );
+  }
+  if (state === 'failed') {
+    return (
+      <View style={styles.stateRow}>
+        <Ionicons name="alert-circle" size={13} color={colors.danger} />
+        <Text style={[styles.time, { color: colors.danger }]}>Falhou · toque para reenviar</Text>
+      </View>
+    );
+  }
+  if (state === 'unconfirmed') {
+    return (
+      <View style={styles.stateRow}>
+        <Ionicons name="help-circle" size={13} color={colors.warning} />
+        <Text style={[styles.time, { color: colors.warning }]}>Sem confirmação · toque para tentar de novo</Text>
+      </View>
+    );
+  }
+  return (
+    <View style={styles.stateRow} accessibilityLabel="Enviado à rede">
+      <Ionicons name="checkmark" size={14} color={colors.signal} />
+      {showSent ? <Text style={styles.time}>Enviado à rede</Text> : null}
     </View>
   );
 }
@@ -807,6 +805,7 @@ const styles = themed((colors) => ({
   photoBroken: { alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderColor: colors.line, borderStyle: 'dashed', borderRadius: 16 },
   msgText: { color: colors.text, fontFamily: fonts.body, fontSize: 16, lineHeight: 22 },
   msgTextMine: { color: colors.onPrimary },
+  stateRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, marginHorizontal: 2 },
   time: { ...type.meta, color: colors.textFaint },
   coord: {
@@ -817,11 +816,23 @@ const styles = themed((colors) => ({
   pin: { position: 'absolute', left: '50%', top: '50%', marginLeft: -11, marginTop: -11, width: 22, height: 22, alignItems: 'center', justifyContent: 'center' },
   pinRing: { position: 'absolute', width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: colors.primary },
   pinDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary },
-  invite: {
-    flexDirection: 'row', gap: 12, marginHorizontal: 14, marginBottom: 8, padding: 14,
-    borderRadius: radius.md, borderWidth: 2, borderColor: colors.primary, backgroundColor: colors.surface,
+  sheetBackdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'flex-end', zIndex: 50 },
+  sheetScrim: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.scheme === 'dark' ? 'rgba(0,0,0,0.6)' : 'rgba(30,24,16,0.4)' },
+  sheet: {
+    padding: 20, paddingBottom: 28, gap: 12, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg,
+    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.control,
   },
-  inviteCode: { fontFamily: fonts.monoMedium, fontSize: 15, color: colors.text, marginVertical: 6 },
+  sheetHead: { flexDirection: 'row', alignItems: 'center' },
+  sheetClose: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -10 },
+  qrBox: { alignSelf: 'center', padding: 4, borderRadius: radius.md, backgroundColor: '#FFFFFF' },
+  inviteCode: { fontFamily: fonts.monoMedium, fontSize: 14, color: colors.text, textAlign: 'center' },
+  sheetActions: { flexDirection: 'row', gap: 10 },
+  sheetBtn: {
+    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52,
+    borderRadius: radius.md, borderWidth: 1, borderColor: colors.control,
+  },
+  sheetBtnMain: { backgroundColor: colors.primary, borderColor: colors.primary },
+  sheetBtnText: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.text },
   coordActions: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
   coordBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 12,
@@ -857,20 +868,6 @@ const styles = themed((colors) => ({
   },
   pendingCancelText: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.text },
   membersBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingLeft: 10 },
-  attachBtn: {
-    width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: colors.control,
-    backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center',
-  },
-  attachBtnOn: { borderColor: colors.primary, borderWidth: 2 },
-  attachSheet: {
-    marginBottom: 10, borderRadius: radius.md, borderWidth: 1, borderColor: colors.lineStrong,
-    backgroundColor: colors.surfaceAlt, paddingVertical: 4,
-  },
-  attachItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 11 },
-  attachIcon: {
-    width: 36, height: 36, borderRadius: 18, backgroundColor: colors.primarySoft,
-    alignItems: 'center', justifyContent: 'center',
-  },
   sendBtn: { width: 46, height: 46, borderRadius: 14, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   packetRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 9, paddingHorizontal: 2 },
   packet: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 2 },

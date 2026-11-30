@@ -78,11 +78,11 @@ export default function RadioCard({ radio, loading, onPress, variant = 'compact'
   }
 
   return (
-    <Pressable style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]} onPress={onPress} accessibilityRole="button" accessibilityLabel={`Rádio ${radio.name} conectado, sinal ${sig.label}. Abrir ajustes do rádio`}>
+    <Pressable style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]} onPress={onPress} accessibilityRole="button" accessibilityLabel={`Rádio ${radio.name} pronto, sinal Bluetooth ${sig.label}. Abrir ajustes do rádio`}>
       <LiveDot />
       <View style={{ flex: 1, marginLeft: 8 }}>
         <Text style={styles.title}>{radio.name}</Text>
-        <Text style={[type.data, { marginTop: 2 }]}>Conectado · sinal {sig.label}</Text>
+        <Text style={[type.data, { marginTop: 2 }]}>Pronto · Bluetooth {sig.label}</Text>
       </View>
       <SignalMeter level={sig.level} height={16} />
     </Pressable>

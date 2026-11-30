@@ -331,17 +331,17 @@ function JoinForm({ radio, radioBlock, onDone }) {
   return (
     <View>
       <Text style={[type.body, { color: colors.textMuted, marginBottom: 20 }]}>
-        Peça o convite para quem criou o grupo. Ele chega pelo rádio ou por mensagem.
+        Peça o convite para quem criou o grupo: copie o link ou leia o QR code no celular da pessoa.
       </Text>
       <TextField
         label="Convite do grupo"
-        placeholder="elo://convite/..."
+        placeholder="https://meshtastic.org/e/#..."
         value={invite}
         onChangeText={(t) => { setInvite(t); if (error) setError(null); }}
         autoCapitalize="none"
         autoCorrect={false}
         error={error}
-        hint="Formato: elo://convite/nome-do-grupo-a8k2x"
+        hint="É o link do convite, por exemplo https://meshtastic.org/e/#serra-azul-a8k2x. Funciona sem internet."
         right={
           <Pressable onPress={paste} style={styles.paste} accessibilityRole="button">
             <Text style={styles.pasteText}>Colar</Text>

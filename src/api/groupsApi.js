@@ -40,6 +40,8 @@ export const groupsApi = {
   // PATCH
   touch: (id) => http.patch(`/groups/${id}`, { lastActivity: new Date().toISOString() }),
   setPinned: (id, pinned) => http.patch(`/groups/${id}`, { pinned }),
+  // Cursor de leitura local do grupo (para contar as não lidas)
+  markRead: (id) => http.patch(`/groups/${id}`, { lastReadAt: new Date().toISOString() }),
   updateMember: (memberId, data) => http.patch(`/members/${memberId}`, data),
 
   // DELETE
