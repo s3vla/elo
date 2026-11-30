@@ -166,7 +166,9 @@ function DeviceTab() {
 
   return (
     <View>
-      <Text style={styles.label}>Seu nome no grupo</Text>
+      <ScreenMode />
+
+      <Text style={[styles.label, { marginTop: 28 }]}>Seu nome no grupo</Text>
       <View style={[styles.field, nameError && styles.fieldError]}>
         <TextInput
           value={name}
@@ -266,7 +268,6 @@ function DeviceTab() {
         })}
       </View>
 
-      <ScreenMode />
     </View>
   );
 }
@@ -294,7 +295,7 @@ function ScreenMode() {
     }
   };
   return (
-    <View style={{ marginTop: 28 }}>
+    <View>
       <Text style={styles.label}>Modo de tela</Text>
       <View style={styles.modes} accessibilityRole="radiogroup">
         {MODES.map((m) => {
@@ -340,7 +341,7 @@ const INTERVALS = [15, 30, 60, 120, 300];
 const shortInterval = (s) => (s < 60 ? `${s}s` : `${s / 60}min`);
 const longInterval = (s) => (s < 60 ? `${s} segundos` : s === 60 ? '1 minuto' : `${s / 60} minutos`);
 
-function GroupTab({ groupId }) {
+export function GroupTab({ groupId }) {
   const toast = useToast();
   const [profile, setProfile] = useState(null);
   const [group, setGroup] = useState(null);
@@ -457,7 +458,7 @@ function GroupTab({ groupId }) {
         <Text style={styles.label}>
           {members.length} de {group?.members ?? members.length} compartilhando posição
         </Text>
-        <Text style={type.data}>Distância</Text>
+        <Text style={[type.data, { marginBottom: 10 }]}>Distância</Text>
       </View>
       {members.length === 0 ? <EmptyView text="Ninguém deste grupo está compartilhando posição." /> : null}
       <View style={members.length ? styles.list : null}>
@@ -481,7 +482,7 @@ function GroupTab({ groupId }) {
               </View>
               <View style={{ alignItems: 'flex-end', gap: 6 }}>
                 <Text style={styles.dist}>
-                  {dist !== null ? formatDistance(dist) : '—'}
+                  {dist !== null ? formatDistance(dist) : m.isMe ? 'Aqui' : '—'}
                   {dist !== null ? <Text style={styles.bearing}>  {bearing(me, m)}</Text> : null}
                 </Text>
                 <Pressable

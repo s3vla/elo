@@ -69,6 +69,8 @@ export default function RootLayout() {
           <Stack.Screen name="novo-grupo" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="configuracoes" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="chat/[id]" />
+          <Stack.Screen name="membros/[id]" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="ajuda" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         </Stack>
       </ToastProvider>
     </SafeAreaProvider>

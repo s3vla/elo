@@ -39,7 +39,9 @@ export function ErrorView({ error, onRetry }) {
   const offline = error?.isConnectionError;
   return (
     <View style={styles.box}>
-      <Text style={styles.code}>{offline ? 'ERR · SEM SINAL' : `ERR · ${error?.status ?? '???'}`}</Text>
+      {offline || error?.status ? (
+        <Text style={styles.code}>{offline ? 'Sem sinal' : `Erro ${error.status}`}</Text>
+      ) : null}
       <Text style={styles.title} accessibilityRole="header">{offline ? 'Sem sinal com a base' : 'Algo saiu da trilha'}</Text>
       <Text style={styles.muted}>{error?.message ?? 'Erro desconhecido.'}</Text>
       {onRetry ? (

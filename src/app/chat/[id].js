@@ -58,6 +58,8 @@ export default function ChatScreen() {
   const [attachOpen, setAttachOpen] = useState(false);
   const [locating, setLocating] = useState(false);
   const [inputFocused, setInputFocused] = useState(false);
+  const [composerH, setComposerH] = useState(140);
+  const near = { bottom: composerH + 8 }; // avisos do chat perto do polegar, acima do compositor
 
   const load = useCallback(async () => {
     setStatus('loading');
@@ -132,8 +134,10 @@ export default function ChatScreen() {
     }
     haptic.tap();
     clearTimeout(quickTimer.current);
-    quickTimer.current = setTimeout(() => post(body), 4000);
+    // body null = mensagem de posição (lê o GPS na hora de transmitir)
+    quickTimer.current = setTimeout(() => (body === null ? sendPosition() : post(body)), 4000);
     toast.show(`Enviando "${label}" em 4 s.`, 'info', {
+      ...near,
       duration: 4000,
       action: { label: 'Desfazer', onPress: () => clearTimeout(quickTimer.current) },
     });
@@ -143,7 +147,7 @@ export default function ChatScreen() {
   // SOS: sai na hora (já foi preciso segurar 1 s) e manda a posição junto
   const sendSos = () => {
     if (!radio) {
-      toast.show('Sem rádio conectado: o SOS não pode ser transmitido.', 'txfail');
+      toast.show('Sem rádio conectado: o SOS não pode ser transmitido.', 'txfail', near);
       return;
     }
     haptic.error();
@@ -294,10 +298,10 @@ export default function ChatScreen() {
         </Pressable>
         <Image source={images[group.image] ?? images.thumb1} style={styles.groupThumb} />
         <View style={{ flex: 1 }}>
-          <Text style={styles.groupName} numberOfLines={1} accessibilityRole="header">{group.name}</Text>
+          <Text style={styles.groupName} numberOfLines={2} accessibilityRole="header">{group.name}</Text>
           <Text style={type.data} numberOfLines={1}>{group.destination}</Text>
         </View>
-        <SosButton onFire={sendSos} onShortTap={() => toast.show('Segure o SOS por 1 segundo para pedir ajuda.', 'info')} />
+        <SosButton onFire={sendSos} onShortTap={() => toast.show('Segure o SOS por 1 segundo para pedir ajuda ao grupo.', 'info', { ...near, action: { label: 'Como funciona', onPress: () => router.push('/ajuda') } })} />
         <Pressable
           onPress={() => { haptic.tap(); setMenuOpen((v) => !v); }}
           accessibilityRole="button"
@@ -323,7 +327,7 @@ export default function ChatScreen() {
         ) : null}
         <View style={{ flex: 1 }} />
         <Pressable
-          onPress={() => router.push(`/configuracoes?tab=group&groupId=${id}`)}
+          onPress={() => router.push(`/membros/${id}`)}
           style={styles.membersBtn}
           accessibilityRole="button"
           accessibilityLabel={`${group.members} membros. Ver posição dos membros`}
@@ -339,7 +343,7 @@ export default function ChatScreen() {
           <View style={[styles.menu, { top: insets.top + 62 }]}>
             <Pressable
               style={styles.menuItem}
-              onPress={() => { setMenuOpen(false); router.push(`/configuracoes?tab=group&groupId=${id}`); }}
+              onPress={() => { setMenuOpen(false); router.push(`/membros/${id}`); }}
             >
               <Ionicons name="navigate-outline" size={17} color={colors.text} />
               <Text style={styles.menuText}>Posição dos membros</Text>
@@ -369,7 +373,7 @@ export default function ChatScreen() {
         }
       />
 
-      <View style={[styles.composer, { paddingBottom: insets.bottom + 8 }]}>
+      <View style={[styles.composer, { paddingBottom: insets.bottom + 8 }]} onLayout={(e) => setComposerH(e.nativeEvent.layout.height)}>
         {attachOpen ? (
           <View style={styles.attachSheet}>
             <Pressable style={styles.attachItem} onPress={sendPhoto} accessibilityRole="button">
@@ -397,14 +401,14 @@ export default function ChatScreen() {
                 onPress={() => quick(q.text, q.label)}
                 style={({ pressed }) => [styles.quickChip, pressed && { backgroundColor: colors.primarySoft }]}
                 accessibilityRole="button"
-                accessibilityLabel={`Enviar: ${q.text}`}
+                accessibilityLabel={`Enviar: ${q.text} (4 segundos para desfazer)`}
               >
                 <Ionicons name={q.icon} size={15} color={colors.text} />
                 <Text style={styles.quickText}>{q.label}</Text>
               </Pressable>
             ))}
             <Pressable
-              onPress={() => (radio ? sendPosition() : quick('', ''))}
+              onPress={() => quick(null, 'Minha posição')}
               style={({ pressed }) => [styles.quickChip, styles.quickIcon, pressed && { backgroundColor: colors.primarySoft }]}
               accessibilityRole="button"
               accessibilityLabel="Enviar minha posição"
@@ -430,6 +434,13 @@ export default function ChatScreen() {
           <View style={[styles.inputBox, inputFocused && styles.inputBoxFocus, overLimit && styles.inputBoxOver]}>
             <TextInput
               onFocus={() => setInputFocused(true)}
+              onKeyPress={(e) => {
+                // Web: Enter envia, Shift+Enter quebra a linha
+                if (Platform.OS === 'web' && e.nativeEvent.key === 'Enter' && !e.nativeEvent.shiftKey) {
+                  e.preventDefault();
+                  send();
+                }
+              }}
               onBlur={() => setInputFocused(false)}
               dataSet={{ noring: '1' }}
               value={text}
@@ -511,15 +522,19 @@ function ChatPhoto({ uri, dim }) {
 // Botão SOS: precisa segurar 1 s (o anel enche) para não disparar sem querer.
 // Leitor de tela: a ação padrão abre uma confirmação.
 function SosButton({ onFire, onShortTap }) {
-  // O anel só mostra o progresso; quem dispara é o onLongPress (1 s)
+  // Ao segurar, o botão vira rosa forte com "SEGURE" e uma barra escura enche por baixo.
+  // Quem dispara é o onLongPress (1 s).
   const progress = useRef(new Animated.Value(0)).current;
+  const [holding, setHolding] = useState(false);
   const start = () => {
     haptic.tap();
+    setHolding(true);
     Animated.timing(progress, { toValue: 1, duration: SOS_HOLD_MS, useNativeDriver: false }).start();
   };
   const reset = () => {
     progress.stopAnimation();
     progress.setValue(0);
+    setHolding(false);
   };
   const a11y = async () => {
     const ok = await confirm({ title: 'Enviar SOS?', message: 'O grupo recebe um pedido de ajuda com a sua posição.', confirmText: 'Enviar SOS', destructive: true });
@@ -532,17 +547,17 @@ function SosButton({ onFire, onShortTap }) {
       onPress={onShortTap}
       onLongPress={() => { reset(); onFire(); }}
       delayLongPress={SOS_HOLD_MS}
-      style={styles.sos}
+      style={[styles.sos, holding && styles.sosHolding]}
       accessibilityRole="button"
       accessibilityLabel="SOS. Segure por 1 segundo para pedir ajuda ao grupo"
       accessibilityActions={[{ name: 'activate' }]}
       onAccessibilityAction={a11y}
     >
       <Animated.View
-        style={[styles.sosFill, { width: progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]}
+        style={[styles.sosFill, { width: progress.interpolate({ inputRange: [0, 1], outputRange: [0, 72] }) }]}
       />
-      <Ionicons name="warning" size={14} color={colors.danger} />
-      <Text style={styles.sosText}>SOS</Text>
+      <Ionicons name="warning" size={16} color={holding ? colors.bg : colors.danger} />
+      <Text style={[styles.sosText, holding && { color: colors.bg }]}>{holding ? 'Segure' : 'SOS'}</Text>
     </Pressable>
   );
 }
@@ -586,13 +601,14 @@ const styles = themed((colors) => ({
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 8, paddingRight: 14, paddingBottom: 10 },
   backBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   sos: {
-    flexDirection: 'row', alignItems: 'center', gap: 4, height: 44, paddingHorizontal: 10, overflow: 'hidden',
-    borderRadius: 22, borderWidth: 2, borderColor: colors.danger, backgroundColor: colors.dangerSoft,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, height: 48, width: 100, paddingHorizontal: 8,
+    overflow: 'hidden', borderRadius: 24, borderWidth: 2, borderColor: colors.danger, backgroundColor: colors.dangerSoft,
   },
-  sosFill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: colors.dangerSoft, opacity: 1 },
-  sosText: { fontFamily: fonts.display, fontSize: 18, letterSpacing: 1, color: colors.danger },
+  sosHolding: { backgroundColor: colors.danger },
+  sosFill: { position: 'absolute', left: 14, bottom: 7, height: 4, borderRadius: 2, backgroundColor: colors.bg },
+  sosText: { fontFamily: fonts.display, fontSize: 19, letterSpacing: 1, color: colors.danger, textTransform: 'uppercase' },
   groupThumb: { width: 42, height: 42, borderRadius: 10 },
-  groupName: { fontFamily: fonts.display, fontSize: 22, color: colors.text, textTransform: 'uppercase', letterSpacing: 0.3 },
+  groupName: { fontFamily: fonts.display, fontSize: 20, lineHeight: 21, color: colors.text, textTransform: 'uppercase', letterSpacing: 0.3 },
   moreBtn: {
     width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.control,
     alignItems: 'center', justifyContent: 'center',

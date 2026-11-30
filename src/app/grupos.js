@@ -12,6 +12,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { groupsApi } from '../api/groupsApi';
 import { deviceApi } from '../api/deviceApi';
 import RadioCard from '../components/RadioCard';
+import StatusMark, { STATUS_LABEL, STATUS_TEXT } from '../components/StatusMark';
+import { applyTheme } from '../theme/useTheme';
 import Button from '../components/Button';
 import Topo from '../components/Topo';
 import { EmptyView, ErrorView, LoadingView } from '../components/StateView';
@@ -26,11 +28,9 @@ import { useThemeName } from '../theme/useTheme';
 const FILTERS = [
   { key: 'all', label: 'Todos' },
   { key: 'active', label: 'Ativos' },
-  { key: 'idle', label: 'Parados' },
+  { key: 'idle', label: 'Inativos' },
 ];
 // Estado do grupo: cor + forma + rótulo, para não depender só da cor
-const STATUS_LABEL = { active: 'ativo agora', recent: 'ativo há pouco', idle: 'parado' };
-const STATUS_SHORT = { active: 'Ativo', recent: 'Há pouco', idle: 'Parado' };
 const WEEKDAYS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
 const MONTHS = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
 
@@ -44,9 +44,17 @@ function departureLabel(date) {
 }
 
 export default function GroupsScreen() {
-  useThemeName();
+  const theme = useThemeName();
   const insets = useSafeAreaInsets();
   const toast = useToast();
+
+  // Troca rápida escuro/sol, salva no perfil (PATCH /profile)
+  const toggleTheme = async () => {
+    haptic.tap();
+    const next = theme === 'sol' ? 'dark' : 'sol';
+    applyTheme(next);
+    try { await deviceApi.updateProfile({ theme: next }); } catch (e) { applyTheme(theme); toast.show(e.message, 'error'); }
+  };
 
   const [groups, setGroups] = useState([]);
   const [radio, setRadio] = useState(null);
@@ -131,14 +139,32 @@ export default function GroupsScreen() {
           <Text style={type.data}>
             {WEEKDAYS[now.getDay()]} · {String(now.getDate()).padStart(2, '0')} {MONTHS[now.getMonth()]}
           </Text>
-          <Pressable
-            onPress={() => router.push('/configuracoes')}
-            hitSlop={12}
-            accessibilityLabel="Configurações"
-            style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.6 }]}
-          >
-            <Ionicons name="options-outline" size={20} color={colors.text} />
-          </Pressable>
+          <View style={styles.topActions}>
+            <Pressable
+              onPress={toggleTheme}
+              accessibilityRole="button"
+              accessibilityLabel={theme === 'sol' ? 'Voltar ao modo escuro' : 'Ligar modo sol, para ler sob sol forte'}
+              style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.6 }]}
+            >
+              <Ionicons name={theme === 'sol' ? 'moon-outline' : 'sunny-outline'} size={20} color={colors.text} />
+            </Pressable>
+            <Pressable
+              onPress={() => router.push('/ajuda')}
+              accessibilityRole="button"
+              accessibilityLabel="Como funciona"
+              style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.6 }]}
+            >
+              <Ionicons name="help" size={20} color={colors.text} />
+            </Pressable>
+            <Pressable
+              onPress={() => router.push('/configuracoes')}
+              accessibilityRole="button"
+              accessibilityLabel="Configurações"
+              style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.6 }]}
+            >
+              <Ionicons name="settings-outline" size={20} color={colors.text} />
+            </Pressable>
+          </View>
         </View>
         <Text style={styles.title} accessibilityRole="header">Grupos</Text>
       </View>
@@ -228,7 +254,7 @@ export default function GroupsScreen() {
           <View style={styles.rowRight}>
             <View style={styles.statusRow}>
               <StatusMark status={st} />
-              <Text style={styles.statusText}>{STATUS_SHORT[st]}</Text>
+              <Text style={styles.statusText}>{STATUS_TEXT[st]}</Text>
             </View>
             <Text style={styles.rowTime}>{deleting ? 'apagando…' : timeShort(item.lastActivity)}</Text>
           </View>
@@ -286,18 +312,12 @@ export default function GroupsScreen() {
   );
 }
 
-// Ativo = ponto cheio · há pouco = anel · parado = traço
-function StatusMark({ status }) {
-  if (status === 'active') return <View style={[styles.mark, { backgroundColor: colors.signal }]} />;
-  if (status === 'recent') return <View style={[styles.mark, styles.markRing]} />;
-  return <View style={styles.markDash} />;
-}
-
 const styles = themed((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   bgImg: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   hero: { paddingHorizontal: 24, paddingBottom: 14 },
   topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  topActions: { flexDirection: 'row', gap: 8 },
   iconBtn: {
     width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
     backgroundColor: colors.surfaceGlass, borderWidth: 1, borderColor: colors.control,
@@ -333,9 +353,6 @@ const styles = themed((colors) => ({
   rowTitle: { fontFamily: fonts.bodySemi, color: colors.text, fontSize: 16 },
   rowMeta: { ...type.meta, marginTop: 5, letterSpacing: 0.4 },
   rowRight: { alignItems: 'flex-end', justifyContent: 'space-between', alignSelf: 'stretch', paddingVertical: 4, marginLeft: 10 },
-  mark: { width: 12, height: 12, borderRadius: 6 },
-  markRing: { backgroundColor: 'transparent', borderWidth: 2, borderColor: colors.warning },
-  markDash: { width: 12, height: 4, borderRadius: 2, marginVertical: 4, backgroundColor: colors.idle },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   statusText: { ...type.meta, color: colors.text },
   searchFocus: { borderColor: colors.focus, borderWidth: 2, paddingHorizontal: 13 },
