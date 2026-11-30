@@ -9,9 +9,12 @@ import { Ionicons } from '@expo/vector-icons';
 import Button from '../components/Button';
 import Topo from '../components/Topo';
 import { LOGO_SVG } from '../assets/logo';
-import { colors, fonts, images, type } from '../theme';
+import { colors, fonts, images, scrim, type, themed } from '../theme';
+import { useThemeName } from '../theme/useTheme';
+
 
 export default function WelcomeScreen() {
+  useThemeName();
   const insets = useSafeAreaInsets();
   // Entrada animada no celular; na web o conteúdo já aparece pronto
   const rise = useRef(new Animated.Value(Platform.OS === 'web' ? 1 : 0)).current;
@@ -29,11 +32,11 @@ export default function WelcomeScreen() {
     <View style={styles.root}>
       <Image source={images.bgWelcome} style={styles.bg} resizeMode="cover" />
       <LinearGradient
-        colors={['rgba(11,15,17,0.35)', 'rgba(11,15,17,0)', 'rgba(11,15,17,0.7)', colors.bg]}
+        colors={[scrim(colors.veilTop), scrim(colors.veilMid), scrim(colors.veilLow), colors.bg]}
         locations={[0, 0.25, 0.55, 0.78]}
         style={StyleSheet.absoluteFill}
       />
-      <Topo opacity={0.1} style={{ top: '45%' }} />
+      <Topo opacity={0.1} color={colors.topo} style={{ top: '45%' }} />
 
       {/* Faixa de coordenadas, como no visor de um GPS */}
       <View style={[styles.strip, { top: insets.top + 12 }]}>
@@ -42,7 +45,7 @@ export default function WelcomeScreen() {
       </View>
 
       <Animated.View style={[styles.logo, { top: insets.top + 70 }, enter(-12)]}>
-        <SvgXml xml={LOGO_SVG} width={112} height={137} />
+        <SvgXml xml={LOGO_SVG.replace('fill="white"', `fill="${colors.text}"`)} width={112} height={137} />
       </Animated.View>
 
       <Animated.View style={[styles.content, { paddingBottom: insets.bottom + 20 }, enter(24)]}>
@@ -66,7 +69,7 @@ export default function WelcomeScreen() {
         <Button
           title="Começar"
           onPress={() => router.replace('/grupos')}
-          iconRight={<Ionicons name="arrow-forward" size={20} color="#fff" />}
+          iconRight={<Ionicons name="arrow-forward" size={20} color={colors.onPrimary} />}
         />
       </Animated.View>
     </View>
@@ -82,7 +85,7 @@ function Spec({ value, label }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   bg: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
   strip: {
@@ -98,4 +101,4 @@ const styles = StyleSheet.create({
   },
   specDivider: { width: 1, height: 28, backgroundColor: colors.line, marginHorizontal: 14 },
   specValue: { fontFamily: fonts.display, fontSize: 24, color: colors.text, marginBottom: 2 },
-});
+}));

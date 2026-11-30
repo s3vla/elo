@@ -25,11 +25,13 @@ import { byteLength, MAX_MESSAGE_BYTES, validateMessage } from '../../validation
 import { hourMinute } from '../../utils/format';
 import { haptic, parseCoordinates, RADIO_FREQ, signalInfo, toDMS } from '../../utils/field';
 import { confirm } from '../../utils/confirm';
-import { colors, fonts, images, radius, type } from '../../theme';
+import { colors, fonts, images, radius, type, themed } from '../../theme';
+import { useThemeName } from '../../theme/useTheme';
 
 const SEGMENTS = 20; // medidor de pacote: 20 segmentos de 10 bytes
 
 export default function ChatScreen() {
+  useThemeName();
   const { id } = useLocalSearchParams();
   const insets = useSafeAreaInsets();
   const toast = useToast();
@@ -219,10 +221,11 @@ export default function ChatScreen() {
                 ) : item.image ? (
                   <Image source={images[item.image]} style={styles.photo} />
                 ) : null}
-                {item.text ? <Text style={styles.msgText}>{item.text}</Text> : null}
+                {item.text ? <Text style={[styles.msgText, item.mine && !failed && styles.msgTextMine]}>{item.text}</Text> : null}
               </View>
             )}
             <View style={[styles.meta, item.mine && { justifyContent: 'flex-end' }]}>
+              {failed ? <Ionicons name="alert-circle" size={13} color={colors.danger} /> : null}
               <Text style={[styles.time, failed && { color: colors.danger }]}>
                 {failed ? 'NÃO ENVIADA · TOQUE P/ REENVIAR' : hourMinute(item.createdAt)}
               </Text>
@@ -244,7 +247,7 @@ export default function ChatScreen() {
 
   return (
     <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Topo opacity={0.07} />
+      <Topo opacity={0.07} color={colors.topo} />
       <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
         <Pressable onPress={back} hitSlop={12} accessibilityLabel="Voltar">
           <Ionicons name="arrow-back" size={26} color={colors.text} />
@@ -379,7 +382,7 @@ export default function ChatScreen() {
             ]}
             accessibilityLabel="Enviar"
           >
-            <Ionicons name="arrow-up" size={22} color={!text.trim() || overLimit ? colors.textFaint : '#fff'} />
+            <Ionicons name="arrow-up" size={22} color={!text.trim() || overLimit ? colors.textFaint : colors.onPrimary} />
           </Pressable>
         </View>
 
@@ -392,11 +395,14 @@ export default function ChatScreen() {
                 key={i}
                 style={[
                   styles.packetSeg,
+                  i >= 16 && styles.packetSegTail, // últimos 40 B: segmentos mais altos marcam a reta final
                   i < filled && { backgroundColor: overLimit ? colors.danger : i >= 16 ? colors.warning : colors.primary },
+                  overLimit && styles.packetSegOver,
                 ]}
               />
             ))}
           </View>
+          {overLimit ? <Ionicons name="alert-circle" size={14} color={colors.danger} /> : null}
           <Text style={[type.data, { fontSize: 11 }, overLimit && { color: colors.danger }]}>
             {String(bytes).padStart(3, '0')}/{MAX_MESSAGE_BYTES} B
           </Text>
@@ -423,7 +429,7 @@ function CoordCard({ coords, mine }) {
     <Pressable onPress={open} style={({ pressed }) => [styles.coord, mine && { borderColor: colors.primary }, pressed && { opacity: 0.8 }]}>
       <View style={styles.coordMap}>
         <Svg width="100%" height="100%" viewBox="120 300 220 110" preserveAspectRatio="xMidYMid slice">
-          <Path d={TOPO_PATH} stroke="#7C8E99" strokeWidth={1} fill="none" opacity={0.55} />
+          <Path d={TOPO_PATH} stroke={colors.topo} strokeWidth={1} fill="none" opacity={0.55} />
         </Svg>
         <View style={styles.pin}>
           <View style={styles.pinRing} />
@@ -431,7 +437,7 @@ function CoordCard({ coords, mine }) {
         </View>
       </View>
       <View style={{ padding: 12 }}>
-        <Text style={type.label}>Posição compartilhada</Text>
+        <Text style={type.label}>{mine ? 'Sua posição' : 'Posição compartilhada'}</Text>
         <Text style={styles.coordValue}>{toDMS(coords.lat, 'N', 'S')}</Text>
         <Text style={styles.coordValue}>{toDMS(coords.lng, 'L', 'O')}</Text>
         <Text style={[type.data, { color: colors.primary, marginTop: 8 }]}>ABRIR NO MAPA →</Text>
@@ -440,25 +446,25 @@ function CoordCard({ coords, mine }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingBottom: 12 },
   groupThumb: { width: 42, height: 42, borderRadius: 10 },
   groupName: { fontFamily: fonts.display, fontSize: 22, color: colors.text, textTransform: 'uppercase', letterSpacing: 0.3 },
   moreBtn: {
-    width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: colors.lineStrong,
+    width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: colors.control,
     alignItems: 'center', justifyContent: 'center',
   },
   telemetry: {
     flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 18, paddingVertical: 8,
-    borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, backgroundColor: 'rgba(20,26,30,0.7)',
+    borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, backgroundColor: colors.surfaceGlass,
   },
   deadDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.danger, marginHorizontal: 4 },
   sep: { ...type.data, color: colors.textFaint },
   menu: {
     position: 'absolute', right: 16, zIndex: 10, backgroundColor: colors.surfaceAlt, minWidth: 210,
     borderRadius: radius.md, borderWidth: 1, borderColor: colors.lineStrong, paddingVertical: 4, elevation: 12,
-    shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 18,
+    shadowColor: colors.shadow, shadowOpacity: 0.35, shadowRadius: 18, shadowOffset: { width: 0, height: 8 },
   },
   menuItem: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 13 },
   menuRule: { height: 1, backgroundColor: colors.line, marginHorizontal: 12 },
@@ -466,7 +472,7 @@ const styles = StyleSheet.create({
   day: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 },
   dayLine: { flex: 1, height: 1, backgroundColor: colors.line },
   msgRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
-  author: { fontFamily: fonts.monoMedium, color: colors.warning, fontSize: 11, letterSpacing: 0.8, marginBottom: 4, marginLeft: 2, textTransform: 'uppercase' },
+  author: { fontFamily: fonts.monoMedium, color: colors.textMuted, fontSize: 11, letterSpacing: 0.8, marginBottom: 4, marginLeft: 2, textTransform: 'uppercase' },
   bubble: { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10 },
   bubbleOther: { backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.line, borderBottomLeftRadius: 4 },
   bubbleMine: { backgroundColor: colors.primary, borderBottomRightRadius: 4 },
@@ -474,30 +480,31 @@ const styles = StyleSheet.create({
   bubbleFailed: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.danger, borderStyle: 'dashed' },
   photo: { width: 240, height: 126 },
   msgText: { color: colors.text, fontFamily: fonts.body, fontSize: 15, lineHeight: 21 },
+  msgTextMine: { color: colors.onPrimary },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, marginHorizontal: 2 },
   time: { fontFamily: fonts.mono, color: colors.textFaint, fontSize: 10, letterSpacing: 0.4 },
   coord: {
     width: 240, borderRadius: 14, borderWidth: 1, borderColor: colors.lineStrong, backgroundColor: colors.surface,
     overflow: 'hidden', borderBottomLeftRadius: 4,
   },
-  coordMap: { height: 84, backgroundColor: '#10171B', borderBottomWidth: 1, borderBottomColor: colors.line },
+  coordMap: { height: 84, backgroundColor: colors.surfaceSunk, borderBottomWidth: 1, borderBottomColor: colors.line },
   pin: { position: 'absolute', left: '50%', top: '50%', marginLeft: -11, marginTop: -11, width: 22, height: 22, alignItems: 'center', justifyContent: 'center' },
   pinRing: { position: 'absolute', width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: colors.primary },
   pinDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary },
   coordValue: { fontFamily: fonts.monoMedium, fontSize: 15, color: colors.text, marginTop: 4 },
-  composer: { paddingHorizontal: 14, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: '#0E1316' },
+  composer: { paddingHorizontal: 14, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.surfaceSunk },
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
   inputBox: {
-    flex: 1, minHeight: 46, maxHeight: 110, borderRadius: 14, borderWidth: 1, borderColor: colors.line,
+    flex: 1, minHeight: 46, maxHeight: 110, borderRadius: 14, borderWidth: 1, borderColor: colors.control,
     backgroundColor: colors.surface, paddingHorizontal: 14, justifyContent: 'center',
   },
-  input: { color: colors.text, fontSize: 15, fontFamily: fonts.body, paddingVertical: 11 },
+  input: { color: colors.text, fontSize: 15, fontFamily: fonts.body, paddingVertical: 11, outlineStyle: 'none' },
   membersBtn: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   attachBtn: {
-    width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: colors.lineStrong,
+    width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: colors.control,
     backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center',
   },
-  attachBtnOn: { borderColor: colors.primary },
+  attachBtnOn: { borderColor: colors.primary, borderWidth: 2 },
   attachSheet: {
     marginBottom: 10, borderRadius: radius.md, borderWidth: 1, borderColor: colors.lineStrong,
     backgroundColor: colors.surfaceAlt, paddingVertical: 4,
@@ -509,6 +516,8 @@ const styles = StyleSheet.create({
   },
   sendBtn: { width: 46, height: 46, borderRadius: 14, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   packetRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 9, paddingHorizontal: 2 },
-  packet: { flex: 1, flexDirection: 'row', gap: 2 },
-  packetSeg: { flex: 1, height: 4, borderRadius: 1, backgroundColor: colors.line },
-});
+  packet: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 2 },
+  packetSeg: { flex: 1, height: 4, borderRadius: 1, backgroundColor: colors.lineStrong },
+  packetSegTail: { height: 7 },
+  packetSegOver: { height: 10 },
+}));

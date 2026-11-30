@@ -1,9 +1,11 @@
 import { forwardRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { colors, fonts, radius, type } from '../theme';
+import { Ionicons } from '@expo/vector-icons';
+import { colors, fonts, radius, type, themed } from '../theme';
 
-// Campo com rótulo monoespaçado numerado ("01 · NOME"), foco em laranja,
-// contador de caracteres e mensagem de erro.
+// Campo com rótulo monoespaçado numerado ("01 · NOME"), contador de caracteres
+// e mensagem de erro. Foco = contorno claro/escuro (não laranja);
+// erro = contorno rosado de 2 px + ícone de alerta + texto, nunca só cor.
 const TextField = forwardRef(function TextField(
   { label, index, required = false, error, hint, right, left, maxLength, value, style, multiline, onFocus, onBlur, ...inputProps },
   ref,
@@ -15,10 +17,10 @@ const TextField = forwardRef(function TextField(
     <View style={[styles.wrap, style]}>
       {label ? (
         <View style={styles.labelRow}>
-          <Text style={[type.label, error && { color: colors.danger }]}>
+          <Text style={type.label}>
             {index ? <Text style={styles.index}>{index} · </Text> : null}
             {label}
-            {required ? <Text style={{ color: colors.primary }}> *</Text> : null}
+            {required ? <Text style={{ color: colors.textMuted }}> *</Text> : null}
           </Text>
           {count && !error ? <Text style={type.label}>{count}</Text> : null}
         </View>
@@ -46,9 +48,12 @@ const TextField = forwardRef(function TextField(
           {...inputProps}
         />
         {right}
+        {error ? (
+          <Ionicons name="alert-circle" size={18} color={colors.danger} style={styles.alert} accessibilityElementsHidden />
+        ) : null}
       </View>
       {error ? (
-        <Text style={styles.error}>↳ {error}</Text>
+        <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text>
       ) : hint ? (
         <Text style={styles.hint}>{hint}</Text>
       ) : null}
@@ -58,7 +63,7 @@ const TextField = forwardRef(function TextField(
 
 export default TextField;
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => ({
   wrap: { marginBottom: 18 },
   labelRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
   index: { color: colors.textFaint },
@@ -68,15 +73,16 @@ const styles = StyleSheet.create({
     minHeight: 52,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: colors.control,
     backgroundColor: colors.surface,
     paddingLeft: 14,
   },
   boxMulti: { alignItems: 'flex-start', minHeight: 92 },
-  boxFocus: { borderColor: colors.primary, backgroundColor: '#171E22' },
-  boxError: { borderColor: colors.danger, backgroundColor: colors.dangerSoft },
-  input: { flex: 1, minWidth: 0, color: colors.text, fontFamily: fonts.body, fontSize: 16, paddingVertical: 13, paddingRight: 14 },
+  boxFocus: { borderColor: colors.focus, borderWidth: 2, paddingLeft: 13 },
+  boxError: { borderColor: colors.danger, borderWidth: 2, paddingLeft: 13, backgroundColor: colors.dangerSoft },
+  alert: { marginRight: 12 },
+  input: { flex: 1, minWidth: 0, color: colors.text, fontFamily: fonts.body, fontSize: 16, paddingVertical: 13, paddingRight: 14, outlineStyle: 'none' },
   inputMulti: { minHeight: 86, textAlignVertical: 'top' },
   error: { color: colors.danger, fontFamily: fonts.mono, fontSize: 12, marginTop: 7 },
   hint: { color: colors.textFaint, fontFamily: fonts.mono, fontSize: 11, marginTop: 7 },
-});
+}));

@@ -1,8 +1,9 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, fonts } from '../theme';
+import { colors, fonts, themed } from '../theme';
 import { haptic } from '../utils/field';
 
 // Abas com sublinhado laranja (padrão do Figma), rótulos condensados.
+// Aba ativa também muda de peso e de cor do texto, não só a linha.
 export default function Tabs({ tabs, value, onChange }) {
   return (
     <View style={styles.row} accessibilityRole="tablist">
@@ -28,7 +29,7 @@ export default function Tabs({ tabs, value, onChange }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => ({
   row: { flexDirection: 'row', marginBottom: 26 },
   tab: { flex: 1 },
   text: {
@@ -37,6 +38,6 @@ const styles = StyleSheet.create({
   },
   textActive: { color: colors.text },
   num: { fontFamily: fonts.mono, fontSize: 11, color: colors.textFaint },
-  line: { height: 1, backgroundColor: colors.line },
+  line: { height: 1, backgroundColor: colors.lineStrong },
   lineActive: { height: 3, backgroundColor: colors.primary },
-});
+}));

@@ -1,8 +1,9 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, radius } from '../theme';
+import { colors, fonts, radius, themed } from '../theme';
 import { haptic } from '../utils/field';
 
-// Botão principal: laranja sólido com rótulo condensado em caixa alta.
+// Botão principal: laranja sólido com rótulo condensado em caixa alta
+// (rótulo escuro no tema escuro, branco no modo sol: sempre ≥5:1).
 // variant="ghost" = contorno, para ações secundárias.
 export default function Button({
   title, onPress, loading = false, disabled = false, icon = null, iconRight = null,
@@ -24,9 +25,8 @@ export default function Button({
         style,
       ]}
     >
-      {!ghost && !disabled ? <View style={styles.highlight} /> : null}
       {loading ? (
-        <ActivityIndicator color={ghost ? colors.primary : '#fff'} />
+        <ActivityIndicator color={ghost ? colors.primary : colors.onPrimary} />
       ) : (
         <View style={styles.row}>
           {icon}
@@ -46,16 +46,13 @@ export default function Button({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => ({
   base: {
     height: 56, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
   },
   primary: { backgroundColor: colors.primary },
   ghost: { borderWidth: 1, borderColor: colors.primary, backgroundColor: 'transparent' },
-  disabled: { backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.line },
-  highlight: {
-    position: 'absolute', top: 0, left: 0, right: 0, height: 1, backgroundColor: 'rgba(255,255,255,0.35)',
-  },
+  disabled: { backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.lineStrong },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  text: { color: '#fff', fontFamily: fonts.display, fontSize: 19, letterSpacing: 1.2, textTransform: 'uppercase' },
-});
+  text: { color: colors.onPrimary, fontFamily: fonts.display, fontSize: 19, letterSpacing: 1.2, textTransform: 'uppercase' },
+}));

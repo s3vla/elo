@@ -1,6 +1,6 @@
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { initials } from '../utils/format';
-import { avatars } from '../theme';
+import { avatars, themed, colors } from '../theme';
 
 const PALETTE = ['#3B6E8F', '#7A5C3E', '#4F6B4A', '#6D4F7A', '#8A4B4B', '#3E6A6A'];
 
@@ -23,11 +23,11 @@ export default function Avatar({ name, size = 40, status }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => ({
   circle: { alignItems: 'center', justifyContent: 'center' },
   text: { color: '#fff', fontFamily: 'BarlowCondensed_700Bold' },
   status: {
     position: 'absolute', right: -1, bottom: -1, width: 12, height: 12,
-    borderRadius: 6, borderWidth: 2, borderColor: '#1A2126',
+    borderRadius: 6, borderWidth: 2, borderColor: colors.surface,
   },
-});
+}));

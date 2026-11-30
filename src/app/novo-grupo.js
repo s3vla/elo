@@ -22,9 +22,11 @@ import {
 import { validateInvite } from '../validation/inviteValidator';
 import { maskDate, maskPhone } from '../utils/format';
 import { haptic } from '../utils/field';
-import { colors, fonts, radius, type } from '../theme';
+import { colors, fonts, radius, type, themed } from '../theme';
+import { useThemeName } from '../theme/useTheme';
 
 export default function NewGroupScreen() {
+  useThemeName();
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState('create');
   const [radio, setRadio] = useState(null);
@@ -52,6 +54,7 @@ export default function NewGroupScreen() {
       <Text style={[type.label, { marginBottom: 8 }]}>Rádio de transmissão</Text>
       {radioError ? (
         <Pressable style={styles.radioError} onPress={loadRadio}>
+          <Ionicons name="alert-circle" size={18} color={colors.danger} />
           <Text style={styles.radioErrorText}>Não deu para verificar o rádio. Toque para tentar de novo.</Text>
         </Pressable>
       ) : (
@@ -62,7 +65,7 @@ export default function NewGroupScreen() {
 
   return (
     <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Topo opacity={0.08} />
+      <Topo opacity={0.08} color={colors.topo} />
       <ScrollView
         contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 32 }]}
         keyboardShouldPersistTaps="handled"
@@ -217,10 +220,15 @@ function CreateForm({ radio, radioBlock, onDone }) {
 
       {radioBlock}
 
-      {serverError ? <Text style={styles.serverError}>↳ {serverError} Tente novamente.</Text> : null}
+      {serverError ? (
+        <View style={styles.serverError}>
+          <Ionicons name="alert-circle" size={14} color={colors.danger} />
+          <Text style={styles.serverErrorText}>{serverError} Tente novamente.</Text>
+        </View>
+      ) : null}
 
       <Button title={radio ? 'Criar grupo' : 'Conecte um rádio'} onPress={submit} loading={saving} disabled={!radio} />
-      <Text style={styles.legend}><Text style={{ color: colors.primary }}>*</Text> obrigatório</Text>
+      <Text style={styles.legend}>* obrigatório</Text>
     </View>
   );
 }
@@ -289,7 +297,7 @@ function JoinForm({ radio, radioBlock, onDone }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   content: { paddingHorizontal: 24 },
   section: { marginBottom: 8 },
@@ -310,9 +318,11 @@ const styles = StyleSheet.create({
   },
   pasteText: { color: colors.primary, fontFamily: fonts.displaySemi, fontSize: 16, letterSpacing: 0.6, textTransform: 'uppercase' },
   legend: { ...type.data, fontSize: 11, color: colors.textFaint, textAlign: 'center', marginTop: 12 },
-  serverError: { color: colors.danger, fontFamily: fonts.mono, fontSize: 12, marginBottom: 12 },
+  serverError: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 },
+  serverErrorText: { flex: 1, color: colors.danger, fontFamily: fonts.mono, fontSize: 12 },
   radioError: {
-    padding: 14, borderRadius: radius.md, borderWidth: 1, borderColor: colors.danger, marginBottom: 20,
+    flexDirection: 'row', alignItems: 'center', gap: 10,
+    padding: 14, borderRadius: radius.md, borderWidth: 2, borderColor: colors.danger, backgroundColor: colors.dangerSoft, marginBottom: 20,
   },
-  radioErrorText: { color: colors.danger, fontFamily: fonts.body, fontSize: 13 },
-});
+  radioErrorText: { flex: 1, color: colors.text, fontFamily: fonts.body, fontSize: 13 },
+}));

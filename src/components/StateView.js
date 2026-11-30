@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, radius, type } from '../theme';
+import { colors, fonts, radius, type, themed } from '../theme';
 import { haptic } from '../utils/field';
 
 // Estados de uma consulta à API: carregando, erro (com "Tentar de novo") e vazio.
@@ -62,7 +62,7 @@ export function EmptyView({ title, text }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => ({
   box: { alignItems: 'center', justifyContent: 'center', paddingVertical: 40, paddingHorizontal: 24, gap: 10 },
   radar: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   ring: { position: 'absolute', width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: colors.primary },
@@ -75,4 +75,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20, paddingVertical: 10,
   },
   retryText: { color: colors.primary, fontFamily: fonts.monoMedium, fontSize: 13, letterSpacing: 0.6 },
-});
+}));

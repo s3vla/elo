@@ -24,9 +24,11 @@ import { timeShort } from '../utils/format';
 import {
   bearing, distanceMeters, formatDistance, haptic, RADIO_FREQ, signalInfo,
 } from '../utils/field';
-import { colors, fonts, radius, type } from '../theme';
+import { colors, fonts, radius, type, themed } from '../theme';
+import { applyTheme, useThemeName } from '../theme/useTheme';
 
 export default function SettingsScreen() {
+  useThemeName();
   const params = useLocalSearchParams();
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState(params.tab === 'group' ? 'group' : 'device');
@@ -34,7 +36,7 @@ export default function SettingsScreen() {
 
   return (
     <View style={styles.root}>
-      <Topo opacity={0.08} />
+      <Topo opacity={0.08} color={colors.topo} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 32 }}>
         <SheetHeader eyebrow="ELO / ajustes" title="Configurações" onClose={close} />
         <Tabs
@@ -146,7 +148,7 @@ function DeviceTab() {
   return (
     <View>
       <Text style={styles.label}>Indicativo · como o grupo te vê</Text>
-      <View style={[styles.field, nameError && { borderColor: colors.danger }]}>
+      <View style={[styles.field, nameError && styles.fieldError]}>
         <TextInput
           value={name}
           onChangeText={(t) => { setName(t); if (nameError) setNameError(null); }}
@@ -166,7 +168,12 @@ function DeviceTab() {
           <Ionicons name="pencil" size={16} color={colors.textFaint} />
         )}
       </View>
-      {nameError ? <Text style={styles.error}>↳ {nameError}</Text> : null}
+      {nameError ? (
+        <View style={styles.errorRow}>
+          <Ionicons name="alert-circle" size={14} color={colors.danger} />
+          <Text style={styles.error}>{nameError}</Text>
+        </View>
+      ) : null}
 
       <Text style={[styles.label, { marginTop: 28 }]}>Rádio pareado</Text>
       <View style={[styles.instrument, !connected && { borderColor: colors.line }]}>
@@ -229,6 +236,63 @@ function DeviceTab() {
               ) : (
                 <Text style={[type.label, { color: colors.primary }]}>Parear</Text>
               )}
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <ScreenMode />
+    </View>
+  );
+}
+
+// Modo de tela: escuro (padrão) ou sol (claro, alto contraste para luz do dia).
+// Muda na hora e fica salvo no perfil (PATCH /profile).
+const MODES = [
+  { key: 'dark', label: 'Escuro', icon: 'moon-outline', note: 'Noite e pouca luz' },
+  { key: 'sol', label: 'Sol', icon: 'sunny-outline', note: 'Alto contraste sob sol forte' },
+];
+
+function ScreenMode() {
+  const toast = useToast();
+  const theme = useThemeName();
+  const choose = async (key) => {
+    if (key === theme) return;
+    haptic.tap();
+    const previous = theme;
+    applyTheme(key);
+    try {
+      await deviceApi.updateProfile({ theme: key });
+    } catch (e) {
+      applyTheme(previous);
+      toast.show(e.message, 'error');
+    }
+  };
+  return (
+    <View style={{ marginTop: 28 }}>
+      <Text style={styles.label}>Modo de tela</Text>
+      <View style={styles.modes} accessibilityRole="radiogroup">
+        {MODES.map((m) => {
+          const sel = m.key === theme;
+          return (
+            <Pressable
+              key={m.key}
+              onPress={() => choose(m.key)}
+              style={({ pressed }) => [styles.mode, sel && styles.modeOn, pressed && !sel && { opacity: 0.7 }]}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: sel }}
+              accessibilityLabel={`${m.label}: ${m.note}`}
+            >
+              <View style={styles.modeTop}>
+                <Ionicons name={m.icon} size={20} color={sel ? colors.text : colors.textMuted} />
+                <Ionicons
+                  name={sel ? 'checkmark-circle' : 'ellipse-outline'}
+                  size={20}
+                  color={sel ? colors.primary : colors.control}
+                />
+              </View>
+              <Text style={[styles.modeTitle, sel && { color: colors.text }]}>{m.label}</Text>
+              <Text style={styles.modeNote}>{m.note}</Text>
             </Pressable>
           );
         })}
@@ -321,8 +385,9 @@ function GroupTab({ groupId }) {
         <Switch
           value={on}
           onValueChange={(v) => patchProfile({ shareLocation: v }, v ? 'Compartilhamento ligado.' : 'Compartilhamento desligado.')}
-          trackColor={{ true: colors.primary, false: colors.lineStrong }}
-          thumbColor="#fff"
+          trackColor={{ true: colors.primary, false: colors.control }}
+          thumbColor={colors.scheme === 'dark' ? colors.text : colors.surface}
+          activeThumbColor={colors.scheme === 'dark' ? colors.text : colors.surface}
         />
       </View>
 
@@ -351,7 +416,7 @@ function GroupTab({ groupId }) {
         onPress={sendNow}
         loading={sending}
         disabled={!on}
-        icon={<Ionicons name="navigate" size={18} color={on ? '#fff' : colors.textFaint} />}
+        icon={<Ionicons name="navigate" size={18} color={on ? colors.onPrimary : colors.textFaint} />}
         style={{ marginTop: 20 }}
       />
 
@@ -395,21 +460,32 @@ function GroupTab({ groupId }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   label: { ...type.label, marginBottom: 10 },
   labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   hint: { fontFamily: fonts.mono, fontSize: 11, color: colors.textFaint, marginTop: 8 },
   field: {
     flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: 14,
-    borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface,
+    borderRadius: radius.md, borderWidth: 1, borderColor: colors.control, backgroundColor: colors.surface,
   },
-  fieldInput: { flex: 1, color: colors.text, fontSize: 17, fontFamily: fonts.bodyMedium, paddingVertical: 13 },
+  fieldError: { borderColor: colors.danger, borderWidth: 2, paddingHorizontal: 13, backgroundColor: colors.dangerSoft },
+  fieldInput: { flex: 1, color: colors.text, fontSize: 17, fontFamily: fonts.bodyMedium, paddingVertical: 13, outlineStyle: 'none' },
   saveChip: { backgroundColor: colors.primary, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 },
-  saveText: { color: '#fff', fontFamily: fonts.displaySemi, fontSize: 15, textTransform: 'uppercase', letterSpacing: 0.6 },
-  error: { color: colors.danger, fontFamily: fonts.mono, fontSize: 12, marginTop: 7 },
+  saveText: { color: colors.onPrimary, fontFamily: fonts.displaySemi, fontSize: 15, textTransform: 'uppercase', letterSpacing: 0.6 },
+  errorRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 7 },
+  error: { flex: 1, color: colors.danger, fontFamily: fonts.mono, fontSize: 12 },
+  modes: { flexDirection: 'row', gap: 10 },
+  mode: {
+    flex: 1, padding: 14, borderRadius: radius.md, borderWidth: 1, borderColor: colors.control,
+    backgroundColor: colors.surface,
+  },
+  modeOn: { borderWidth: 2, padding: 13, borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  modeTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  modeTitle: { fontFamily: fonts.display, fontSize: 22, color: colors.textMuted, textTransform: 'uppercase' },
+  modeNote: { fontFamily: fonts.body, fontSize: 13, lineHeight: 17, color: colors.textMuted, marginTop: 2 },
   instrument: {
-    borderRadius: radius.lg, borderWidth: 1, borderColor: 'rgba(91,211,138,0.35)', backgroundColor: colors.surface, padding: 16,
+    borderRadius: radius.lg, borderWidth: 1, borderColor: colors.signalLine, backgroundColor: colors.surface, padding: 16,
   },
   instTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   offDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.idle, marginHorizontal: 6 },
@@ -432,9 +508,9 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: colors.line,
   },
   intItem: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 9 },
-  intItemOn: { backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.primary },
+  intItemOn: { backgroundColor: colors.primarySoft, borderWidth: 2, borderColor: colors.primary },
   intText: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.textMuted },
   memberRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 14 },
   you: { fontFamily: fonts.mono, fontSize: 11, color: colors.primary },
   dist: { fontFamily: fonts.display, fontSize: 22, color: colors.text },
-});
+}));

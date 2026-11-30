@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, type } from '../theme';
+import { colors, type, themed } from '../theme';
 
 // Cabeçalho das telas modais: sobrelinha monoespaçada + título condensado + fechar.
 export default function SheetHeader({ eyebrow, title, onClose }) {
@@ -23,10 +23,10 @@ export default function SheetHeader({ eyebrow, title, onClose }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => ({
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 16, marginBottom: 24 },
   close: {
-    width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: '#34414B',
+    width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.control,
     alignItems: 'center', justifyContent: 'center', marginBottom: 4,
   },
-});
+}));

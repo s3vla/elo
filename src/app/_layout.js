@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -11,9 +12,18 @@ import { IBMPlexSans_600SemiBold } from '@expo-google-fonts/ibm-plex-sans/600Sem
 import { IBMPlexMono_400Regular } from '@expo-google-fonts/ibm-plex-mono/400Regular';
 import { IBMPlexMono_500Medium } from '@expo-google-fonts/ibm-plex-mono/500Medium';
 import { ToastProvider } from '../components/Toast';
+import { deviceApi } from '../api/deviceApi';
 import { colors } from '../theme';
+import { applyTheme, restoreLocalTheme, useThemeName } from '../theme/useTheme';
+
+restoreLocalTheme();
 
 export default function RootLayout() {
+  useThemeName(); // redesenha tudo ao trocar o tema
+  // Tema salvo no perfil (PATCH /profile em Configurações)
+  useEffect(() => {
+    deviceApi.profile().then((p) => { if (p?.theme) applyTheme(p.theme); }).catch(() => {});
+  }, []);
   const [loaded, error] = useFonts({
     BarlowCondensed_600SemiBold,
     BarlowCondensed_700Bold,
@@ -30,7 +40,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <ToastProvider>
-        <StatusBar style="light" />
+        <StatusBar style={colors.scheme === 'dark' ? 'light' : 'dark'} />
         <Stack
           screenOptions={{
             headerShown: false,

@@ -1,20 +1,24 @@
 import { createContext, useCallback, useContext, useRef, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, fonts, radius } from '../theme';
+import { colors, fonts, radius, themed } from '../theme';
+import { useThemeName } from '../theme/useTheme';
 import { haptic } from '../utils/field';
 
 // Aviso de resultado das operações, no formato de uma "transmissão" de rádio:
-// TX OK (sucesso) · TX FALHOU (erro) · INFO.
+// TX OK (sucesso) · TX FALHOU (erro) · INFO. Cada tipo tem ícone próprio,
+// então dá para distinguir sem depender da cor.
 const ToastContext = createContext({ show: () => {} });
 
-const KIND = {
-  success: { tag: 'TX OK', color: colors.signal },
-  error: { tag: 'TX FALHOU', color: colors.danger },
-  info: { tag: 'INFO', color: colors.textMuted },
-};
+const kinds = () => ({
+  success: { tag: 'TX OK', color: colors.signal, icon: 'checkmark-circle' },
+  error: { tag: 'TX FALHOU', color: colors.danger, icon: 'alert-circle' },
+  info: { tag: 'INFO', color: colors.textMuted, icon: 'information-circle' },
+});
 
 export function ToastProvider({ children }) {
+  useThemeName();
   const insets = useSafeAreaInsets();
   const [toast, setToast] = useState(null);
   const anim = useRef(new Animated.Value(0)).current;
@@ -34,7 +38,7 @@ export function ToastProvider({ children }) {
     [anim],
   );
 
-  const k = KIND[toast?.kind ?? 'info'];
+  const k = kinds()[toast?.kind ?? 'info'];
 
   return (
     <ToastContext.Provider value={{ show }}>
@@ -49,7 +53,7 @@ export function ToastProvider({ children }) {
             { opacity: anim, transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [-24, 0] }) }] },
           ]}
         >
-          <View style={[styles.bar, { backgroundColor: k.color }]} />
+          <Ionicons name={k.icon} size={22} color={k.color} style={styles.icon} />
           <View style={{ flex: 1 }}>
             <Text style={[styles.tag, { color: k.color }]}>{k.tag}</Text>
             <Text style={styles.text}>{toast.message}</Text>
@@ -62,7 +66,7 @@ export function ToastProvider({ children }) {
 
 export const useToast = () => useContext(ToastContext);
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => ({
   toast: {
     position: 'absolute',
     left: 14,
@@ -73,16 +77,16 @@ const styles = StyleSheet.create({
     paddingRight: 16,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.lineStrong,
-    backgroundColor: '#0F1417',
+    borderColor: colors.control,
+    backgroundColor: colors.surfaceSunk,
     overflow: 'hidden',
     elevation: 10,
-    shadowColor: '#000',
-    shadowOpacity: 0.5,
+    shadowColor: colors.shadow,
+    shadowOpacity: 0.35,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 8 },
   },
-  bar: { width: 3, borderRadius: 2, marginLeft: 10 },
-  tag: { fontFamily: fonts.monoMedium, fontSize: 10, letterSpacing: 1.6, marginBottom: 2 },
+  icon: { marginLeft: 14, marginTop: 1 },
+  tag: { fontFamily: fonts.monoMedium, fontSize: 11, letterSpacing: 1.6, marginBottom: 2 },
   text: { color: colors.text, fontFamily: fonts.body, fontSize: 14, lineHeight: 19 },
-});
+}));

@@ -18,14 +18,17 @@ import { useToast } from '../components/Toast';
 import { activityStatus, timeShort } from '../utils/format';
 import { daysUntil, haptic } from '../utils/field';
 import { confirm } from '../utils/confirm';
-import { colors, fonts, images, radius, type } from '../theme';
+import { colors, fonts, images, radius, scrim, type, themed } from '../theme';
+import { useThemeName } from '../theme/useTheme';
+
 
 const FILTERS = [
   { key: 'all', label: 'Todos' },
   { key: 'active', label: 'Ativos' },
   { key: 'idle', label: 'Parados' },
 ];
-const STATUS_COLOR = { active: colors.signal, recent: colors.warning, idle: colors.idle };
+// Estado do grupo: cor + forma + rótulo, para não depender só da cor
+const STATUS_LABEL = { active: 'ativo agora', recent: 'ativo há pouco', idle: 'parado' };
 const WEEKDAYS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
 const MONTHS = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
 
@@ -39,6 +42,7 @@ function departureLabel(date) {
 }
 
 export default function GroupsScreen() {
+  useThemeName();
   const insets = useSafeAreaInsets();
   const toast = useToast();
 
@@ -176,7 +180,7 @@ export default function GroupsScreen() {
                 accessibilityState={{ selected: on }}
               >
                 <Text style={[styles.segText, on && styles.segTextOn]}>{f.label}</Text>
-                <Text style={[styles.segCount, on && { color: colors.primary }]}>{counts[f.key]}</Text>
+                <Text style={[styles.segCount, on && { color: colors.text }]}>{counts[f.key]}</Text>
               </Pressable>
             );
           })}
@@ -206,6 +210,7 @@ export default function GroupsScreen() {
         style={({ pressed }) => [styles.row, (pressed || deleting) && { opacity: 0.6, transform: [{ scale: 0.99 }] }]}
         onPress={() => router.push(`/chat/${item.id}`)}
         onLongPress={() => onDelete(item)}
+        accessibilityLabel={`${item.name}, ${STATUS_LABEL[st]}, ${timeShort(item.lastActivity)}`}
         delayLongPress={350}
         disabled={deleting}
         accessibilityHint="Toque para abrir o chat. Segure para excluir."
@@ -219,7 +224,7 @@ export default function GroupsScreen() {
           </Text>
         </View>
         <View style={styles.rowRight}>
-          <View style={[styles.statusDot, { backgroundColor: STATUS_COLOR[st] }]} />
+          <StatusMark status={st} />
           <Text style={styles.rowTime}>{deleting ? 'apagando…' : timeShort(item.lastActivity)}</Text>
         </View>
       </Pressable>
@@ -237,11 +242,11 @@ export default function GroupsScreen() {
       {/* Foto de fundo fixa (como no Figma), escurecendo para baixo + curvas de nível */}
       <Image source={images.bgGroups} style={styles.bgImg} resizeMode="cover" />
       <LinearGradient
-        colors={['rgba(11,15,17,0.15)', 'rgba(11,15,17,0.7)', colors.bg]}
-        locations={[0, 0.38, 0.62]}
+        colors={[scrim(colors.veilTop), scrim(0.85), colors.bg]}
+        locations={[0, 0.3, 0.55]}
         style={StyleSheet.absoluteFill}
       />
-      <Topo opacity={0.12} style={{ top: '40%' }} />
+      <Topo opacity={0.12} color={colors.topo} style={{ top: '40%' }} />
       <FlatList
         data={status === 'ready' ? visible : []}
         keyExtractor={(g) => String(g.id)}
@@ -263,7 +268,14 @@ export default function GroupsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+// Ativo = ponto cheio · há pouco = anel · parado = traço
+function StatusMark({ status }) {
+  if (status === 'active') return <View style={[styles.mark, { backgroundColor: colors.signal }]} />;
+  if (status === 'recent') return <View style={[styles.mark, styles.markRing]} />;
+  return <View style={styles.markDash} />;
+}
+
+const styles = themed((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   bgImg: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   hero: { minHeight: 290, justifyContent: 'flex-end', paddingHorizontal: 24, paddingBottom: 18 },
@@ -273,16 +285,16 @@ const styles = StyleSheet.create({
   },
   iconBtn: {
     width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: 'rgba(11,15,17,0.45)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)',
+    backgroundColor: colors.surfaceGlass, borderWidth: 1, borderColor: colors.control,
   },
   title: { ...type.h1, fontSize: 64, lineHeight: 62, marginTop: 4 },
   pad: { paddingHorizontal: 24 },
   search: {
     flexDirection: 'row', alignItems: 'center', gap: 10, height: 46,
     paddingHorizontal: 14, borderRadius: radius.md, backgroundColor: colors.surface,
-    borderWidth: 1, borderColor: colors.line,
+    borderWidth: 1, borderColor: colors.control,
   },
-  searchInput: { flex: 1, color: colors.text, fontSize: 15, fontFamily: fonts.body },
+  searchInput: { flex: 1, color: colors.text, fontSize: 15, fontFamily: fonts.body, outlineStyle: 'none' },
   segment: {
     flexDirection: 'row', marginTop: 12, padding: 3, borderRadius: radius.md,
     backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line,
@@ -308,7 +320,9 @@ const styles = StyleSheet.create({
   rowTitle: { fontFamily: fonts.bodySemi, color: colors.text, fontSize: 16 },
   rowMeta: { ...type.data, fontSize: 11, marginTop: 5, letterSpacing: 0.6 },
   rowRight: { alignItems: 'flex-end', justifyContent: 'space-between', alignSelf: 'stretch', paddingVertical: 4 },
-  statusDot: { width: 7, height: 7, borderRadius: 4 },
+  mark: { width: 9, height: 9, borderRadius: 5 },
+  markRing: { backgroundColor: 'transparent', borderWidth: 2, borderColor: colors.warning },
+  markDash: { width: 10, height: 3, borderRadius: 2, marginVertical: 3, backgroundColor: colors.idle },
   rowTime: { fontFamily: fonts.mono, color: colors.textMuted, fontSize: 11 },
   tip: { ...type.data, fontSize: 11, color: colors.textFaint, textAlign: 'center', marginTop: 10 },
-});
+}));

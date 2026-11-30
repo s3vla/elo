@@ -2,11 +2,12 @@ import { useEffect, useRef } from 'react';
 import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import SignalMeter from './SignalMeter';
-import { colors, fonts, radius, type } from '../theme';
+import { colors, fonts, radius, type, themed } from '../theme';
 import { RADIO_FREQ, signalInfo } from '../utils/field';
 
 // Ponto verde pulsando = rádio vivo
-export function LiveDot({ color = colors.signal, size = 8 }) {
+export function LiveDot({ color, size = 8 }) {
+  color = color ?? colors.signal;
   const a = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const loop = Animated.loop(Animated.timing(a, { toValue: 1, duration: 1800, useNativeDriver: true }));
@@ -97,7 +98,7 @@ function Readout({ label, value }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed((colors) => ({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -109,7 +110,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceGlass,
     marginBottom: 20,
   },
-  warn: { borderColor: 'rgba(255,90,31,0.45)', backgroundColor: 'rgba(255,90,31,0.07)', borderStyle: 'dashed' },
+  warn: { borderColor: colors.primaryLine, backgroundColor: colors.primarySoft, borderStyle: 'dashed' },
   hero: { flexDirection: 'column', alignItems: 'stretch', padding: 16, gap: 14 },
   heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   heroBottom: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
@@ -119,4 +120,4 @@ const styles = StyleSheet.create({
   readLabel: { fontFamily: fonts.mono, fontSize: 9, letterSpacing: 1.4, color: colors.textFaint, marginBottom: 3 },
   readValue: { fontFamily: fonts.monoMedium, fontSize: 13, color: colors.text },
   title: { fontFamily: fonts.bodySemi, color: colors.text, fontSize: 15 },
-});
+}));
