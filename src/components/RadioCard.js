@@ -4,16 +4,19 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import SignalMeter from './SignalMeter';
 import { colors, fonts, radius, type, themed } from '../theme';
 import { RADIO_FREQ, signalInfo } from '../utils/field';
+import { useReducedMotion } from '../utils/motion';
 
 // Ponto verde pulsando = rádio vivo
 export function LiveDot({ color, size = 8 }) {
   color = color ?? colors.signal;
   const a = useRef(new Animated.Value(0)).current;
+  const reduced = useReducedMotion();
   useEffect(() => {
+    if (reduced) { a.setValue(1); return undefined; } // sem pulso: só o ponto
     const loop = Animated.loop(Animated.timing(a, { toValue: 1, duration: 1800, useNativeDriver: true }));
     loop.start();
     return () => loop.stop();
-  }, [a]);
+  }, [a, reduced]);
   return (
     <View style={{ width: size * 2.4, height: size * 2.4, alignItems: 'center', justifyContent: 'center' }}>
       <Animated.View

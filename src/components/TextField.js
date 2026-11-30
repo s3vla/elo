@@ -1,4 +1,4 @@
-import { forwardRef, useState } from 'react';
+import { forwardRef, useId, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, fonts, radius, type, themed } from '../theme';
@@ -11,6 +11,10 @@ const TextField = forwardRef(function TextField(
   ref,
 ) {
   const [focused, setFocused] = useState(false);
+  const id = useId().replace(/:/g, '');
+  const errorId = `${id}-erro`;
+  const hintId = `${id}-dica`;
+  const describedBy = [error ? errorId : null, hint ? hintId : null].filter(Boolean).join(' ') || undefined;
   const count = maxLength ? `${(value ?? '').length}/${maxLength}` : null;
 
   return (
@@ -40,8 +44,12 @@ const TextField = forwardRef(function TextField(
           multiline={multiline}
           placeholderTextColor={colors.textFaint}
           selectionColor={colors.primary}
-          style={[styles.input, multiline && styles.inputMulti]}
+          style={[styles.input, multiline && styles.inputMulti, (left || right) && { paddingRight: 2 }]}
           accessibilityLabel={label}
+          aria-invalid={!!error}
+          aria-required={required}
+          aria-describedby={describedBy}
+          dataSet={{ noring: '1' }} // a borda do campo já mostra o foco
           onFocus={(e) => { setFocused(true); onFocus?.(e); }}
           onBlur={(e) => { setFocused(false); onBlur?.(e); }}
           {...inputProps}
@@ -52,10 +60,9 @@ const TextField = forwardRef(function TextField(
         ) : null}
       </View>
       {error ? (
-        <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text>
-      ) : hint ? (
-        <Text style={styles.hint}>{hint}</Text>
+        <Text nativeID={errorId} style={styles.error} accessibilityLiveRegion="polite">{error}</Text>
       ) : null}
+      {hint ? <Text nativeID={hintId} style={[styles.hint, error && { marginTop: 4 }]}>{hint}</Text> : null}
     </View>
   );
 });
@@ -78,7 +85,7 @@ const styles = themed((colors) => ({
   boxMulti: { alignItems: 'flex-start', minHeight: 92 },
   boxFocus: { borderColor: colors.focus, borderWidth: 2, paddingLeft: 13 },
   boxError: { borderColor: colors.danger, borderWidth: 2, paddingLeft: 13, backgroundColor: colors.dangerSoft },
-  alert: { marginRight: 12 },
+  alert: { marginRight: 8 },
   input: { flex: 1, minWidth: 0, color: colors.text, fontFamily: fonts.body, fontSize: 16, paddingVertical: 13, paddingRight: 14, outlineStyle: 'none' },
   inputMulti: { minHeight: 86, textAlignVertical: 'top' },
   error: { ...type.error, marginTop: 7 },

@@ -405,6 +405,8 @@ function GroupTab({ groupId }) {
           </Text>
         </View>
         <Switch
+          accessibilityLabel="Compartilhar minha posição"
+          aria-label="Compartilhar minha posição"
           value={on}
           onValueChange={(v) => patchProfile({ shareLocation: v }, v ? 'Compartilhamento ligado.' : 'Compartilhamento desligado.')}
           trackColor={{ true: colors.primary, false: colors.control }}

@@ -138,7 +138,7 @@ export default function GroupsScreen() {
             <Ionicons name="options-outline" size={20} color={colors.text} />
           </Pressable>
         </View>
-        <Text style={styles.title}>Grupos</Text>
+        <Text style={styles.title} accessibilityRole="header">Grupos</Text>
       </View>
 
       <View style={styles.pad}>

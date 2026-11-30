@@ -76,11 +76,13 @@ export default function NewGroupScreen() {
           value={tab}
           onChange={setTab}
         />
-        {tab === 'create' ? (
+        {/* As duas abas ficam montadas: trocar de aba não apaga o que foi digitado */}
+        <View style={tab === 'create' ? null : styles.hidden}>
           <CreateForm radio={radio} radioBlock={radioBlock} onDone={close} />
-        ) : (
+        </View>
+        <View style={tab === 'join' ? null : styles.hidden}>
           <JoinForm radio={radio} radioBlock={radioBlock} onDone={close} />
-        )}
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -106,6 +108,7 @@ function CreateForm({ radio, radioBlock, onDone }) {
   const [touched, setTouched] = useState({});
   const [saving, setSaving] = useState(false);
   const [serverError, setServerError] = useState(null);
+  const [invalidCount, setInvalidCount] = useState(0);
   const refs = useRef({});
 
   const set = (field, text) => {
@@ -136,9 +139,11 @@ function CreateForm({ radio, radioBlock, onDone }) {
     setErrors(found);
     setTouched(Object.fromEntries(Object.keys(emptyGroupForm).map((k) => [k, true])));
     const invalid = Object.keys(emptyGroupForm).filter((k) => found[k]);
+    setInvalidCount(invalid.length);
     if (invalid.length) {
+      // Sem toast aqui: ele cobriria justamente o campo que recebe o foco.
+      haptic.error();
       refs.current[invalid[0]]?.focus();
-      toast.show(invalid.length > 1 ? `Revise os ${invalid.length} campos destacados.` : 'Revise o campo destacado.', 'check');
       return;
     }
     setSaving(true);
@@ -219,6 +224,17 @@ function CreateForm({ radio, radioBlock, onDone }) {
       </Section>
 
       {radioBlock}
+
+      {invalidCount > 0 && Object.values(errors).some(Boolean) ? (
+        <View style={styles.serverError} accessibilityLiveRegion="polite">
+          <Ionicons name="alert-circle" size={16} color={colors.danger} />
+          <Text style={styles.serverErrorText}>
+            {Object.values(errors).filter(Boolean).length > 1
+              ? `Revise os ${Object.values(errors).filter(Boolean).length} campos destacados acima.`
+              : 'Revise o campo destacado acima.'}
+          </Text>
+        </View>
+      ) : null}
 
       {serverError ? (
         <View style={styles.serverError}>
@@ -310,6 +326,7 @@ function JoinForm({ radio, radioBlock, onDone }) {
 const styles = themed((colors) => ({
   root: { flex: 1, backgroundColor: colors.bg },
   content: { paddingHorizontal: 24 },
+  hidden: { display: 'none' },
   section: { marginBottom: 8 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 16 },
   sectionNum: {
@@ -319,8 +336,8 @@ const styles = themed((colors) => ({
   sectionRule: { flex: 1, height: 1, backgroundColor: colors.line },
   twoCols: { flexDirection: 'row', gap: 12 },
   stepBtn: {
-    width: 44, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', marginVertical: 4,
-    borderRadius: 8, marginHorizontal: 2,
+    width: 38, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', marginVertical: 4,
+    borderRadius: 8,
   },
   paste: {
     alignSelf: 'stretch', justifyContent: 'center', paddingHorizontal: 16,

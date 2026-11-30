@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -19,7 +19,23 @@ import { applyTheme, restoreLocalTheme, useThemeName } from '../theme/useTheme';
 restoreLocalTheme();
 
 export default function RootLayout() {
-  useThemeName(); // redesenha tudo ao trocar o tema
+  const theme = useThemeName(); // redesenha tudo ao trocar o tema
+
+  // Web: idioma da página e anel de foco do teclado na cor do tema
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    document.documentElement.lang = 'pt-BR';
+    let tag = document.getElementById('elo-focus');
+    if (!tag) {
+      tag = document.createElement('style');
+      tag.id = 'elo-focus';
+      document.head.appendChild(tag);
+    }
+    tag.textContent = `
+      :root :focus-visible:not([data-noring]) { outline: 2px solid ${colors.focus}; outline-offset: 2px; }
+      ::selection { background: ${colors.primarySoft}; color: ${colors.text}; }
+    `;
+  }, [theme]);
   // Tema salvo no perfil (PATCH /profile em Configurações)
   useEffect(() => {
     deviceApi.profile().then((p) => { if (p?.theme) applyTheme(p.theme); }).catch(() => {});

@@ -8,7 +8,7 @@ export default function SheetHeader({ eyebrow, title, onClose }) {
     <View style={styles.row}>
       <View style={{ flex: 1 }}>
         {eyebrow ? <Text style={[type.label, { marginBottom: 6 }]}>{eyebrow}</Text> : null}
-        <Text style={type.h1}>{title}</Text>
+        <Text style={type.h1} accessibilityRole="header">{title}</Text>
       </View>
       <Pressable
         onPress={onClose}

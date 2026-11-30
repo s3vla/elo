@@ -2,21 +2,24 @@ import { useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, fonts, radius, type, themed } from '../theme';
 import { haptic } from '../utils/field';
+import { useReducedMotion } from '../utils/motion';
 
 // Estados de uma consulta à API: carregando, erro (com "Tentar de novo") e vazio.
 // Linguagem de rádio: "buscando sinal", "sem sinal com a base".
 
 export function LoadingView({ text = 'Sincronizando...' }) {
   const pulse = useRef(new Animated.Value(0)).current;
+  const reduced = useReducedMotion();
   useEffect(() => {
+    if (reduced) { pulse.setValue(0.4); return undefined; } // anel parado, ainda visível
     const loop = Animated.loop(
       Animated.timing(pulse, { toValue: 1, duration: 1400, easing: Easing.out(Easing.quad), useNativeDriver: true }),
     );
     loop.start();
     return () => loop.stop();
-  }, [pulse]);
+  }, [pulse, reduced]);
   return (
-    <View style={styles.box} accessibilityLabel={text}>
+    <View style={styles.box} accessibilityLabel={text} accessibilityRole="progressbar" accessibilityLiveRegion="polite">
       <View style={styles.radar}>
         <Animated.View
           style={[
@@ -37,7 +40,7 @@ export function ErrorView({ error, onRetry }) {
   return (
     <View style={styles.box}>
       <Text style={styles.code}>{offline ? 'ERR · SEM SINAL' : `ERR · ${error?.status ?? '???'}`}</Text>
-      <Text style={styles.title}>{offline ? 'Sem sinal com a base' : 'Algo saiu da trilha'}</Text>
+      <Text style={styles.title} accessibilityRole="header">{offline ? 'Sem sinal com a base' : 'Algo saiu da trilha'}</Text>
       <Text style={styles.muted}>{error?.message ?? 'Erro desconhecido.'}</Text>
       {onRetry ? (
         <Pressable

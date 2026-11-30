@@ -43,7 +43,7 @@ export default function WelcomeScreen() {
       </Animated.View>
 
       <Animated.View style={[styles.content, { paddingBottom: insets.bottom + 20 }, enter(24)]}>
-        <Text style={styles.headline}>
+        <Text style={styles.headline} accessibilityRole="header">
           Conecte seu grupo em qualquer lugar<Text style={{ color: colors.primary }}>.</Text>
         </Text>
         <Text style={styles.sub}>

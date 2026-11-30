@@ -48,7 +48,7 @@ export default function Button({
 
 const styles = themed((colors) => ({
   base: {
-    height: 56, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
+    minHeight: 56, paddingHorizontal: 16, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
   },
   primary: { backgroundColor: colors.primary },
   ghost: { borderWidth: 1, borderColor: colors.primary, backgroundColor: 'transparent' },

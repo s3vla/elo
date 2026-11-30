@@ -255,7 +255,7 @@ export default function ChatScreen() {
         </Pressable>
         <Image source={images[group.image] ?? images.thumb1} style={styles.groupThumb} />
         <View style={{ flex: 1 }}>
-          <Text style={styles.groupName} numberOfLines={1}>{group.name}</Text>
+          <Text style={styles.groupName} numberOfLines={1} accessibilityRole="header">{group.name}</Text>
           <Text style={type.data} numberOfLines={1}>{group.destination}</Text>
         </View>
         <Pressable
