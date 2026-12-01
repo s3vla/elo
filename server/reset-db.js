@@ -36,24 +36,25 @@ const db = {
     },
   ],
   messages: [
-    { id: 1, groupId: 1, author: 'Carlos', mine: false, text: 'Pessoal, já avistamos o ponto de acampamento.', createdAt: ago(9) },
-    { id: 2, groupId: 1, author: 'Giandro', mine: true, text: 'Beleza! Estamos chegando em 20 minutos.', createdAt: ago(6) },
-    { id: 3, groupId: 1, author: 'Mariana', mine: false, text: 'Aqui o sinal está forte.', createdAt: ago(5) },
-    { id: 4, groupId: 1, author: 'Giandro', mine: true, text: 'Vamos parar no mirante para o grupo se juntar.', createdAt: ago(4) },
-    { id: 5, groupId: 1, author: 'Rafa', mine: false, text: '', type: 'position', lat: -29.6958, lng: -51.1262, accuracy: 8, createdAt: ago(3) },
-    { id: 6, groupId: 2, author: 'Mariana', mine: false, text: 'Saímos às 6h do estacionamento.', createdAt: ago(15) },
+    { id: 1, groupId: 1, author: 'Carlos', text: 'Pessoal, já avistamos o ponto de acampamento.', createdAt: ago(9) },
+    { id: 2, groupId: 1, author: 'Giandro', text: 'Beleza! Estamos chegando em 20 minutos.', createdAt: ago(6) },
+    { id: 3, groupId: 1, author: 'Mariana', text: 'Aqui o sinal está forte.', createdAt: ago(5) },
+    { id: 4, groupId: 1, author: 'Giandro', text: 'Vamos parar no mirante para o grupo se juntar.', createdAt: ago(4) },
+    { id: 5, groupId: 1, author: 'Rafa', text: '', type: 'position', lat: -29.6958, lng: -51.1262, accuracy: 8, createdAt: ago(3) },
+    { id: 6, groupId: 2, author: 'Mariana', text: 'Saímos às 6h do estacionamento.', createdAt: ago(15) },
   ],
   radios: [
-    { id: 1, name: 'ELO-01', signal: 'forte', connected: true },
-    { id: 2, name: 'ELO-02', signal: 'médio', connected: false },
-    { id: 3, name: 'ELO-03', signal: 'fraco', connected: false },
+    { id: 1, name: 'ELO-01', signal: 'forte' },
+    { id: 2, name: 'ELO-02', signal: 'médio' },
+    { id: 3, name: 'ELO-03', signal: 'fraco' },
   ],
   members: [
-    { id: 1, groupId: 1, name: 'Giandro', isMe: true, updatedAt: ago(0.2), accuracy: 5, lat: -29.6941, lng: -51.1234 },
-    { id: 2, groupId: 1, name: 'Mariana', isMe: false, updatedAt: ago(0.75), accuracy: 12, lat: -29.6950, lng: -51.1240 },
-    { id: 3, groupId: 1, name: 'Carlos', isMe: false, updatedAt: ago(8), accuracy: 30, lat: -29.6990, lng: -51.1300 },
+    { id: 1, groupId: 1, name: 'Giandro', updatedAt: ago(0.2), accuracy: 5, lat: -29.6941, lng: -51.1234 },
+    { id: 2, groupId: 1, name: 'Mariana', updatedAt: ago(0.75), accuracy: 12, lat: -29.6950, lng: -51.1240 },
+    { id: 3, groupId: 1, name: 'Carlos', updatedAt: ago(8), accuracy: 30, lat: -29.6990, lng: -51.1300 },
   ],
-  profile: { name: 'Giandro', shareLocation: true, updateInterval: 60, theme: 'dark', quickMessages: ['OK, entendido.', 'Parado aqui.', 'Chegando.'] },
+  // Um perfil por aparelho (/profiles/:deviceId), criado pelo app no primeiro acesso
+  profiles: [],
 };
 
 fs.writeFileSync(file, JSON.stringify(db, null, 2));

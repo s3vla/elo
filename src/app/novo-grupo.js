@@ -331,7 +331,7 @@ function JoinForm({ radio, radioBlock, onDone }) {
     setJoining(true);
     try {
       const group = await groupsApi.joinByInvite(code);
-      toast.show(`Você entrou em "${group.name}".`);
+      toast.show(group.alreadyMember ? `Você já está em "${group.name}".` : `Você entrou em "${group.name}".`);
       router.replace(`/chat/${group.id}`);
     } catch (e) {
       if (e.isConnectionError) toast.show(e.message, 'error');
@@ -372,17 +372,25 @@ function JoinForm({ radio, radioBlock, onDone }) {
             </View>
           ) : (
             <>
-              <Text style={type.label}>Canal que será adicionado</Text>
+              <Text style={type.label}>{preview.group.alreadyMember ? 'Você já está neste grupo' : 'Canal que será adicionado'}</Text>
               <Text style={styles.previewName}>{preview.group.name}</Text>
               <Text style={type.small}>{preview.group.destination}</Text>
-              <Text style={[type.small, { marginTop: 6 }]}>Entra como canal extra no seu rádio; os outros grupos continuam.</Text>
+              <Text style={[type.small, { marginTop: 6 }]}>
+                {preview.group.alreadyMember
+                  ? 'O canal já está no seu rádio. Nada muda: é só abrir a conversa.'
+                  : 'Entra como canal extra no seu rádio; os outros grupos continuam.'}
+              </Text>
             </>
           )}
         </View>
       ) : null}
       {radioBlock}
       <Button
-        title={radio ? (preview?.status === 'found' ? `Entrar em ${preview.group.name}` : 'Entrar no grupo') : 'Conectar rádio'}
+        title={radio
+          ? (preview?.status === 'found'
+            ? (preview.group.alreadyMember ? 'Abrir conversa' : `Entrar em ${preview.group.name}`)
+            : 'Entrar no grupo')
+          : 'Conectar rádio'}
         onPress={radio ? submit : () => router.push('/configuracoes')}
         loading={joining}
         variant={radio ? 'primary' : 'ghost'}

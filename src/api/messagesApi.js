@@ -1,20 +1,25 @@
 // Endpoints do chat.
 import { http } from './client';
+import { deviceId } from './identity';
+
+// "Minha" = enviada por este aparelho. O servidor não guarda esse campo:
+// cada aparelho decide comparando o código de quem enviou.
+const withMine = (m) => ({ ...m, mine: !!m.deviceId && m.deviceId === deviceId() });
 
 export const messagesApi = {
   // GET
-  list: (groupId) => http.get(`/messages?groupId=${groupId}&_sort=createdAt&_order=asc`),
+  list: async (groupId) => (await http.get(`/messages?groupId=${groupId}&_sort=createdAt&_order=asc`)).map(withMine),
   // Todas as mensagens: a lista de grupos conta não lidas e pessoas vistas
-  all: () => http.get('/messages'),
+  all: async () => (await http.get('/messages')).map(withMine),
   // POST de texto. Posição vai como evento próprio (type: 'position', lat, lng, accuracy),
   // nunca como texto com coordenadas (RF-17). O rádio não transporta mídia na versão inicial.
-  send: (groupId, author, text, extra = {}) =>
-    http.post('/messages', {
+  send: async (groupId, author, text, extra = {}) =>
+    withMine(await http.post('/messages', {
       groupId: Number(groupId),
       author,
-      mine: true,
+      deviceId: deviceId(),
       text,
       ...extra,
       createdAt: new Date().toISOString(),
-    }),
+    })),
 };

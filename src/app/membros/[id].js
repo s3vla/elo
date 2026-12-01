@@ -1,6 +1,6 @@
 // Equipe do grupo — posição, distância e compartilhamento.
 // Aberta pelo "12 membros" do chat: é informação de campo, não configuração.
-// GET /groups/:id, GET /members, PATCH /profile, PATCH /members/:id (via GroupTab)
+// GET /groups/:id, GET /members, PATCH /profiles/:id, PATCH /members/:id (via GroupTab)
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';

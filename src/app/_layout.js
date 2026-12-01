@@ -37,7 +37,7 @@ export default function RootLayout() {
       ::selection { background: ${colors.primarySoft}; color: ${colors.text}; }
     `;
   }, [theme]);
-  // Tema salvo no perfil (PATCH /profile em Configurações)
+  // Tema salvo no perfil (PATCH /profiles/:id em Configurações)
   useEffect(() => {
     deviceApi.profile().then((p) => { if (p?.theme) applyTheme(p.theme); }).catch(() => {});
   }, []);

@@ -1,6 +1,6 @@
 // Tela 5 — Configurações (abas "Dispositivo" e "Grupo")
-// Dispositivo: PATCH /profile (nome), GET /radios, PUT /radios/:id (conectar/desconectar)
-// Grupo: PATCH /profile (localização/intervalo), GET /members, PATCH /members/:id
+// Dispositivo: PATCH /profiles/:id (nome), GET /radios, PUT /profiles/:id (parear/desparear rádio)
+// Grupo: PATCH /profiles/:id (localização/intervalo), GET /members, PATCH /members/:id
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
@@ -97,7 +97,7 @@ function DeviceTab() {
     if (!dirty) return;
     setSavingName(true);
     try {
-      const p = await deviceApi.updateProfile({ name: name.trim() });
+      const p = await deviceApi.updateProfile({ name: name.trim(), named: true });
       setProfile(p);
       toast.show(`Agora você aparece como "${p.name}".`);
     } catch (e) {
@@ -352,7 +352,7 @@ function ScreenMode() {
 }
 
 // Mensagens prontas do chat: a pessoa escolhe as três frases que mais usa.
-// Salvas no perfil (PATCH /profile, campo quickMessages).
+// Salvas no perfil (PATCH /profiles/:id, campo quickMessages).
 const QUICK_DEFAULTS = ['OK, entendido.', 'Parado aqui.', 'Chegando.'];
 function QuickEditor({ profile, onSaved }) {
   const toast = useToast();
@@ -537,12 +537,14 @@ export function GroupTab({ groupId }) {
   };
 
   const sendNow = async () => {
-    const meMember = members.find((m) => m.isMe);
-    if (!meMember) { toast.show('Você não está neste grupo.', 'check'); return; }
     setSending(true);
     try {
-      const updated = await groupsApi.updateMember(meMember.id, { updatedAt: new Date().toISOString(), accuracy: 5 });
-      setMembers((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
+      // Sem posição neste grupo ainda: registra a primeira (POST /members) e depois atualiza
+      const meMember = members.find((m) => m.isMe) ?? await groupsApi.myPosition(groupId);
+      const updated = { ...(await groupsApi.updateMember(meMember.id, { updatedAt: new Date().toISOString(), accuracy: 5 })), isMe: true };
+      setMembers((prev) => (prev.some((m) => m.id === updated.id)
+        ? prev.map((m) => (m.id === updated.id ? updated : m))
+        : [...prev, updated]));
       toast.show('Posição transmitida para o grupo.', 'tx');
     } catch (e) {
       toast.show(e.message, 'error');

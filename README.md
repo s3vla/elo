@@ -51,7 +51,7 @@ src/
 │   ├── client.js         # fetch + timeout + ApiError com mensagens amigáveis
 │   ├── groupsApi.js      # /groups e /members
 │   ├── messagesApi.js    # /messages
-│   └── deviceApi.js      # /profile e /radios
+│   └── deviceApi.js      # /profiles/:id (perfil deste aparelho) e /radios
 ├── validation/           # VALIDAÇÃO (funções puras, sem interface)
 │   ├── groupValidator.js
 │   ├── inviteValidator.js
@@ -82,6 +82,18 @@ Figma: fundo escuro, laranja `#FF5A1F` e fotos de montanha.
 
 Referências: Gaia GPS, Garmin inReach, Arc'teryx e painéis da Teenage Engineering.
 
+## Vários aparelhos no mesmo servidor
+
+O servidor simula a rede de rádio para a turma toda. Cada celular ou navegador ganha um
+código próprio (guardado no aparelho) e um perfil em `/profiles/:código`, com nome, tema,
+rádio pareado, grupos em que está, fixados e mensagens lidas.
+
+- A mensagem leva o código de quem enviou: as suas ficam à direita e as dos outros à esquerda.
+- No primeiro acesso, a tela de boas-vindas pergunta o nome e o aparelho entra nos grupos que já existem.
+  Grupos criados depois chegam pelo convite.
+- "Remover" tira o grupo só deste aparelho. Quando o último aparelho sai, o grupo é apagado do servidor.
+- O chat busca mensagens novas a cada 3 s e a lista de grupos a cada 5 s.
+
 ## Requisitos do trabalho
 
 | Requisito | Onde está |
@@ -90,7 +102,7 @@ Referências: Gaia GPS, Garmin inReach, Arc'teryx e painéis da Teenage Engineer
 | **3+ interações** | Busca de grupos · filtro Todos/Ativos/Silêncio · excluir com confirmação (segurar o grupo ou menu ⋮ do chat) · selecionar/conectar rádio · alternar compartilhamento de localização · escolher intervalo · reenviar mensagem que falhou · mensagens prontas e a própria posição no chat · SOS (segurar 1 s) · convite com QR code · colar convite · fixar grupo · puxar para atualizar |
 | **Formulário com 5+ campos** | "Criar grupo": nome, destino, data de saída, máx. membros, contato de emergência, descrição (6 campos) |
 | **Obrigatórios + 2 regras extras** | Nome 3–30 caracteres · data DD/MM/AAAA válida, não no passado e em até 1 ano · membros inteiro entre 2 e 50 · telefone com 10–11 dígitos · descrição até 200. Erros aparecem em vermelho abaixo do campo |
-| **3+ operações HTTP** | `GET` (grupos, mensagens, rádios, membros, perfil, minha posição) · `POST` (criar grupo, enviar mensagem ou posição) · `PATCH` (perfil, entrar em grupo, membro, fixar, marcar como lido) · `PUT` (conectar/desconectar rádio) · `DELETE` (excluir grupo) |
+| **3+ operações HTTP** | `GET` (grupos, mensagens, rádios, membros, perfil, minha posição) · `POST` (criar grupo, enviar mensagem ou posição, perfil do aparelho no 1º acesso) · `PATCH` (perfil, entrar em grupo, membro, fixar, marcar como lido) · `PUT` (parear/desparear rádio: substitui o perfil) · `DELETE` (apagar o grupo quando o último aparelho sai) |
 | **Carregando / sucesso / erro** | Indicadores de carregamento nas listas e botões · toast verde de sucesso · toast vermelho e telas de erro |
 | **Falha de comunicação** | Desligue a API (Ctrl+C no `npm run api`): a lista mostra "Falha de comunicação" com **Tentar novamente**; no chat, a mensagem fica vermelha e pode ser reenviada com um toque quando a API voltar |
 | **Separação de responsabilidades** | `app/` (interface) · `validation/` (regras) · `api/` (HTTP) |

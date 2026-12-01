@@ -1,5 +1,5 @@
 // Tela 1 — Boas-vindas
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Image, Platform, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +8,9 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Button from '../components/Button';
 import Topo from '../components/Topo';
+import TextField from '../components/TextField';
+import { deviceApi } from '../api/deviceApi';
+import { validateDisplayName } from '../validation/messageValidator';
 import { LOGO_SVG } from '../assets/logo';
 import { colors, fonts, images, scrim, type, themed } from '../theme';
 import { useThemeName } from '../theme/useTheme';
@@ -22,6 +25,32 @@ export default function WelcomeScreen() {
   useEffect(() => {
     if (Platform.OS !== 'web') Animated.timing(rise, { toValue: 1, duration: 900, delay: 150, useNativeDriver: true }).start();
   }, [rise]);
+
+  // Primeiro acesso deste aparelho: pergunta o nome que aparece para o grupo
+  const [askName, setAskName] = useState(false);
+  const [name, setName] = useState('');
+  const [nameError, setNameError] = useState(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    deviceApi.profile().then((p) => { if (!p.named) setAskName(true); }).catch(() => {});
+  }, []);
+
+  const start = async () => {
+    if (!askName) { router.replace('/grupos'); return; }
+    const msg = validateDisplayName(name);
+    setNameError(msg);
+    if (msg) return;
+    setSaving(true);
+    try {
+      await deviceApi.updateProfile({ name: name.trim(), named: true });
+      router.replace('/grupos');
+    } catch (e) {
+      setNameError(e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const enter = (from) => ({
     opacity: rise,
@@ -59,9 +88,24 @@ export default function WelcomeScreen() {
           <Spec value="~200" label="letras" />
         </View>
 
+        {askName ? (
+          <TextField
+            label="Como o grupo vai te chamar?"
+            placeholder="Seu nome ou apelido"
+            value={name}
+            onChangeText={(t) => { setName(t); if (nameError) setNameError(null); }}
+            onSubmitEditing={start}
+            error={nameError}
+            maxLength={20}
+            autoCapitalize="words"
+            returnKeyType="go"
+          />
+        ) : null}
+
         <Button
           title="Começar"
-          onPress={() => router.replace('/grupos')}
+          onPress={start}
+          loading={saving}
           iconRight={<Ionicons name="arrow-forward" size={20} color={colors.onPrimary} />}
         />
       </Animated.View>

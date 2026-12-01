@@ -40,6 +40,18 @@ const QUICK_SHORT = { 'OK, entendido.': 'OK', 'Parado aqui.': 'Parado', 'Chegand
 const SOS_TEXT = 'SOS · Preciso de ajuda!';
 const SOS_HOLD_MS = 1000;
 
+// Junta a lista do servidor com as mensagens locais (pendentes, enviando, falhas).
+// Uma local "enviando" que já aparece no servidor some, para não duplicar.
+function mergeLive(prev, server) {
+  const states = new Map(prev.filter((m) => typeof m.id !== 'string').map((m) => [m.id, m.state]));
+  const fromServer = server.map((m) => ({ ...m, state: states.get(m.id) ?? 'sent' }));
+  const local = prev.filter((m) => typeof m.id === 'string').filter((l) => !(
+    l.state === 'sending' && server.some((s) => s.mine && s.text === l.text && (s.type ?? null) === (l.type ?? null)
+      && Math.abs(new Date(s.createdAt) - new Date(l.createdAt)) < 15000)
+  ));
+  return [...fromServer, ...local];
+}
+
 export default function ChatScreen() {
   const theme = useThemeName();
   const { id, convite } = useLocalSearchParams();
@@ -97,6 +109,19 @@ export default function ChatScreen() {
 
   useEffect(() => { load(); }, [load]);
 
+  // Conversa ao vivo: busca o canal a cada 3 s e junta com o que ainda está saindo deste aparelho
+  useEffect(() => {
+    if (status !== 'ready') return undefined;
+    let alive = true;
+    const t = setInterval(async () => {
+      try {
+        const msgs = await messagesApi.list(id);
+        if (alive) setMessages((prev) => mergeLive(prev, msgs));
+      } catch { /* sem conexão: tenta de novo no próximo ciclo */ }
+    }, 3000);
+    return () => { alive = false; clearInterval(t); };
+  }, [id, status]);
+
   // Rola até a última mensagem depois que a lista termina de medir (na web o
   // onContentSizeChange chega antes do layout final e para no meio)
   useEffect(() => {
@@ -114,7 +139,10 @@ export default function ChatScreen() {
     setMessages((prev) => prev.map((m) => (m.id === localId ? { ...m, state: 'sending' } : m)));
     try {
       const saved = await messagesApi.send(id, me, body, extra);
-      setMessages((prev) => prev.map((m) => (m.id === localId ? { ...saved, state: 'sent' } : m)));
+      // A atualização ao vivo pode ter trazido a mensagem antes: aí só some a cópia local
+      setMessages((prev) => (prev.some((m) => m.id === saved.id)
+        ? prev.filter((m) => m.id !== localId)
+        : prev.map((m) => (m.id === localId ? { ...saved, state: 'sent' } : m))));
       groupsApi.touch(id).catch(() => {});
     } catch (e) {
       // Resposta perdida (timeout) não é falha: o pacote pode ter saído. Não reenviar sozinho.

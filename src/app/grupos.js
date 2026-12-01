@@ -101,15 +101,19 @@ export default function GroupsScreen() {
       setStatus('ready');
       setError(null);
     } catch (e) {
+      if (silent) return; // atualização de fundo: uma falha de rede não derruba a lista
       setError(e);
       setStatus('error');
     }
   }, []);
 
   // Recarrega sempre que a tela volta a ficar visível (ex.: depois de criar um grupo)
+  // e, enquanto visível, a cada 5 s: mensagens de outras pessoas viram "não lidas" ao vivo
   useFocusEffect(
     useCallback(() => {
       load({ silent: groups.length > 0 });
+      const t = setInterval(() => load({ silent: true }), 5000);
+      return () => clearInterval(t);
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [load]),
   );
